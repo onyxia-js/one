@@ -161,7 +161,10 @@ class BrowserGestures {
     )
     document.defaultView?.addEventListener(
       'blur',
-      () => {
+      (event) => {
+        // Captured blur events from descendant elements are not window blur.
+        // Moving focus during a drag must not cancel an active gesture.
+        if (event.target !== document.defaultView) return
         this.horizontalLock.clear()
         this.clearSafariListeners()
         this.arena.endWheel(false, performance.now())
