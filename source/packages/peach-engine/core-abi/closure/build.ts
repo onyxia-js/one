@@ -21,7 +21,10 @@ import { brotliCompressSync, constants } from 'node:zlib'
 import { bundleCoreApp } from '@one/native-engine/bundle-app'
 import { build as esbuild } from 'esbuild'
 import { enterOneBun } from '../../../../scripts/ops/one-v3-release/host-bun'
-import { writeSwiftPackageArtifacts } from '../../../one-bundler/src/nativeSourceContract'
+import {
+  swiftPackageCompileFlags,
+  writeSwiftPackageArtifacts,
+} from '../../../one-bundler/src/nativeSourceContract'
 import { bunEngineRoot } from '../../../one-native-engine/src/bunEngine'
 import {
   iosAppLinkSet,
@@ -68,6 +71,7 @@ import { swiftModule } from '../build/swift-module'
 import { drawingBindingSources } from '../drawing/binding-sources'
 import { browserWebGpuEnums } from '../gpu/web/webgpu-enums'
 import {
+  appleNitroModules,
   nativePackageRoot,
   nitroPackageInputs,
   sqliteBuildInputs,
@@ -378,7 +382,7 @@ const nativeImports =
           : [],
         oneSdkSelection: undefined,
         oneLinkSet: undefined,
-        appleNitroPackages: [],
+        nitroPackages: [],
         swiftPackages: [],
         nitroImage: false,
         nitroWebImage: false,
@@ -508,7 +512,7 @@ const linkConfig = {
   sdkFrameworks: nativeImports.oneSdkFrameworks,
   guestPreview: nativeImports.guestPreview,
   nativeSQLite: nativeImports.nativeSQLite,
-  appleNitroPackages: nativeImports.appleNitroPackages,
+  nitroPackages: nativeImports.nitroPackages,
   nitroImage: nativeImports.nitroImage,
   nitroWebImage: nativeImports.nitroWebImage,
   posthogPackages: nativeImports.posthogPackages,
@@ -1063,6 +1067,7 @@ const compileObject = createObjectCompiler({
   mode,
   compiler,
   version: version.stdout.split('\n')[0] ?? version.stdout,
+  skia: react && nativeTree ? { source: skia, libraries } : undefined,
   portablePrefixes: objectPortablePrefixes,
   run: runSlot,
 })
@@ -1422,6 +1427,7 @@ if (core) {
       nativeTree?.key ?? '',
       readFileSync(join(sdkPath, 'SDKSettings.json'), 'utf8'),
     ],
+    skia: nativeTree ? { source: skia, libraries } : undefined,
     portablePrefixes,
     requests,
     run: runSlot,
@@ -1632,11 +1638,10 @@ if (react) {
   ])
     rmSync(join(output, header), { force: true })
   const one = join(services.directory, 'node_modules/one/ios')
-  const nitroOptions = new Map(
-    (oneOptions?.nativeCompiler?.iosNitroModules ?? []).map((entry) => {
-      const options = typeof entry === 'string' ? { path: entry } : entry
-      return [realpathSync(resolve(hostProjectRoot, options.path)), options] as const
-    }),
+  const nitroOptions = appleNitroModules(
+    hostProjectRoot,
+    oneOptions?.nativeCompiler,
+    nativeImports.nitroPackages,
   )
   const posthog =
     nativeImports.posthogPackages.length ||
@@ -1666,10 +1671,7 @@ if (react) {
     }
     nativeServiceLibraries.push('-lz')
   }
-  const nitroRoots = new Set([
-    ...nitroOptions.keys(),
-    ...nativeImports.appleNitroPackages.map((root) => realpathSync(root)),
-  ])
+  const nitroRoots = new Set(nitroOptions.keys())
   if (nativeImports.nitroImage || nativeImports.nitroWebImage)
     nitroRoots.add(nativePackageRoot(hostProjectRoot, 'react-native-nitro-image'))
   const webImageRoot = nativeImports.nitroWebImage
@@ -1812,23 +1814,21 @@ if (react) {
     const source = join(generatedSwift, packageId + 'NativeSource.swift')
     writeFileSync(source, glue)
     const sources = [...Object.keys(files).map((name) => join(directory, name)), source]
+    const framework = 'OneSwiftPackage_' + packageId
+    const object = await swiftModule(
+      toolchain,
+      output,
+      framework,
+      sources,
+      [...appSwiftFlags, ...swiftPackageCompileFlags(directory)],
+      appSwiftInputs,
+    )
     const linkFlags = deferredAppSwiftPackages.get(packageId)
-    if (linkFlags) {
-      const framework = 'OneSwiftPackage_' + packageId
-      const object = await swiftModule(
-        toolchain,
-        output,
-        framework,
-        sources,
-        appSwiftFlags,
-        appSwiftInputs,
-      )
+    if (linkFlags)
       deferredNative.push(() =>
         linkDeferredAppleFramework(toolchain, output, framework, [object, ...linkFlags]),
       )
-    } else {
-      hostSwift.push(...sources)
-    }
+    else objects.push(object)
   }
   const languageModelSwift = join(dirname(here), 'apple/PeachLanguageModel.swift')
   const appSwift = [

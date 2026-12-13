@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import { frameworkFile } from '@one/bundler/framework-files'
 import { writeNativeAssets } from '../../../one-native-engine/src/nativeAssets'
 import {
   compileIOSAppImageTool,
@@ -24,53 +25,64 @@ export const minimumMacOS = '27.0'
 
 export function prepareMacOSLink({
   output,
-  entry,
   aot,
   bunCompiler,
   engineObject,
   sdkPath,
   development = false,
+  developmentEntry,
   keepNames = false,
 }: {
   output: string
-  entry: string
   aot?: Awaited<ReturnType<typeof bundleCoreApp>>['aot']
   bunCompiler: string
   engineObject: string
   sdkPath: string
   development?: boolean
+  developmentEntry?: string
   keepNames?: boolean
 }) {
-  const program = prepareBunProgram({
-    engineObject,
-    compiler: bunCompiler,
-    sdk: 'macosx',
-    sdkPath,
-    aot: true,
-    keepNames,
-    entry,
-    workerEntries: aot?.workerEntries,
-    work: join(output, 'bun'),
-    define: aot?.graph.define ?? {},
-    tsconfig: development ? undefined : join(output, 'aot/tsconfig.json'),
-    cacheSources:
-      aot && !development ? join(output, 'aot/node_modules/one-native-aot') : undefined,
-  })
-  return (binary: string, inputs: string[]) => {
-    linkAppleProgram({
+  const entry = development ? (developmentEntry ?? join(output, 'entry.js')) : aot?.entry
+  if (!entry) throw new Error('macOS app needs an AoT graph')
+  if (development && !developmentEntry) writeFileSync(entry, "eval('void 0');\n")
+  const started = performance.now()
+  try {
+    const program = prepareBunProgram({
+      engineObject,
+      compiler: bunCompiler,
       sdk: 'macosx',
       sdkPath,
-      deploymentTarget: minimumMacOS,
-      program: program.program,
-      binary,
-      inputs,
+      aot: true,
+      keepNames,
+      entry,
+      workerEntries: aot?.workerEntries,
+      work: join(output, 'bun'),
+      define: aot?.graph.define ?? {},
+      tsconfig: development ? undefined : join(output, 'aot/tsconfig.json'),
+      cacheSources:
+        aot && !development ? join(output, 'aot/node_modules/one-native-aot') : undefined,
     })
-    program.stamp(binary)
+    return (binary: string, inputs: string[], deploymentTarget = minimumMacOS) => {
+      linkAppleProgram({
+        sdk: 'macosx',
+        sdkPath,
+        deploymentTarget,
+        program: program.program,
+        binary,
+        inputs,
+      })
+      program.stamp(binary)
+    }
+  } finally {
+    console.error(
+      `[mac-build] Bun AOT ${((performance.now() - started) / 1000).toFixed(2)}s`,
+    )
   }
 }
 
 export function assembleMacOSApp({
   output,
+  deploymentTarget = minimumMacOS,
   appName,
   bundleId,
   notifications,
@@ -92,17 +104,15 @@ export function assembleMacOSApp({
   extraResources,
   nativeAssets,
   devURL,
-  aot,
-  bunCompiler,
-  engineObject,
+  link,
   hostScript,
-  sdkPath,
   inputs,
   swiftDylibs,
   release,
   developmentEntry,
 }: {
   output: string
+  deploymentTarget?: string
   appName: string
   bundleId: string
   notifications?: NativeAppManifest['notifications']
@@ -124,11 +134,8 @@ export function assembleMacOSApp({
   extraResources?: string
   nativeAssets?: Awaited<ReturnType<typeof bundleCoreApp>>['nativeAssets']
   devURL: URL | null
-  aot?: Awaited<ReturnType<typeof bundleCoreApp>>['aot']
-  bunCompiler: string
-  engineObject: string
+  link: ReturnType<typeof prepareMacOSLink>
   hostScript: string
-  sdkPath: string
   inputs: string[]
   swiftDylibs: string[]
   release?: MacRelease
@@ -142,8 +149,6 @@ export function assembleMacOSApp({
       throw new Error(`invalid URL scheme ${scheme}`)
   if (provisioningProfile && signingIdentity === '-')
     throw new Error('a provisioning profile requires a signing identity')
-  const entry = devURL ? (developmentEntry ?? join(output, 'entry.js')) : aot?.entry
-  if (!entry) throw new Error('macOS app needs an AoT graph')
   const bundle = join(output, appName + '.app')
   rmSync(bundle, { recursive: true, force: true })
   const resources = join(bundle, 'Contents/Resources')
@@ -155,33 +160,19 @@ export function assembleMacOSApp({
   mkdirSync(dirname(binary), { recursive: true })
   if (extraResources) cpSync(resolve(extraResources), resources, { recursive: true })
   if (nativeAssets !== undefined) writeNativeAssets(resources, nativeAssets)
-  if (icon)
-    writeMacIcon(
-      output,
-      resolve(projectRoot, icon.source),
-      icon.backgroundColor,
-      resources,
-      imageTool,
-    )
+  writeMacIcon(
+    output,
+    icon
+      ? resolve(projectRoot, icon.source)
+      : frameworkFile('packages/one-v3/src/build/one-icon.png'),
+    icon?.backgroundColor ?? '#ffffff',
+    resources,
+    imageTool,
+  )
   const bundledHost = join(resources, 'host.js')
   if (devURL && !developmentEntry) cpSync(hostScript, bundledHost)
   else rmSync(bundledHost, { force: true })
   rmSync(join(resources, 'app.js'), { force: true })
-  if (devURL && entry && !developmentEntry) writeFileSync(entry, "eval('void 0');\n")
-  const bunStarted = performance.now()
-  const link = prepareMacOSLink({
-    output,
-    entry,
-    aot,
-    bunCompiler,
-    engineObject,
-    sdkPath,
-    development: devURL !== null,
-    keepNames: !release,
-  })
-  console.error(
-    `[mac-build] Bun AOT ${((performance.now() - bunStarted) / 1000).toFixed(2)}s`,
-  )
   writePlist(join(bundle, 'Contents/Info.plist'), {
     CFBundleExecutable: 'One',
     CFBundleIdentifier: bundleId,
@@ -189,9 +180,9 @@ export function assembleMacOSApp({
     CFBundleDisplayName: appName,
     CFBundlePackageType: 'APPL',
     NSHighResolutionCapable: true,
-    LSMinimumSystemVersion: minimumMacOS,
+    LSMinimumSystemVersion: deploymentTarget,
     ...(nativeRoutePackage && { PeachNativeRoutePackage: nativeRoutePackage }),
-    ...(icon && { CFBundleIconFile: 'AppIcon' }),
+    CFBundleIconFile: 'AppIcon',
     ...(category && { LSApplicationCategoryType: category }),
     ...(notifications && { OneNativeNotificationsEnabled: true }),
     ...(notifications?.push && { OneNativeNotificationsPush: true }),
@@ -301,7 +292,7 @@ export function assembleMacOSApp({
     ]
   }
   const linkStarted = performance.now()
-  link(binary, inputs)
+  link(binary, inputs, deploymentTarget)
   console.error(
     `[mac-build] link and stamp ${((performance.now() - linkStarted) / 1000).toFixed(2)}s`,
   )

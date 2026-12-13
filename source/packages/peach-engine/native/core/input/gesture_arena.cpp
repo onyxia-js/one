@@ -1038,7 +1038,7 @@ void Arena::tap_down(Recognizer& r, const PointerEvent& event) {
   const int pointers = event.touches.empty() ? 1 : static_cast<int>(event.touches.size());
   r.max_pointers = std::max(r.max_pointers, pointers);
   r.last_pointer_count = pointers;
-  const double max_duration = pick(r.config.max_duration_ms, 500);
+  const double max_duration = pick(r.config.max_duration_ms, kTapMaxDurationMs);
   if (r.state == kBegan) {
     if (r.awaiting_next_tap) {
       r.awaiting_next_tap = false;
@@ -1075,10 +1075,9 @@ void Arena::tap_move(Recognizer& r, const PointerEvent& event) {
   }
   if (r.state != kBegan) return;
   const double dx = event.x - r.start_x, dy = event.y - r.start_y;
-  // android's ViewConfiguration touch slop is 8dp; UIKit's is 10pt
-  const double slop = r.config.fails_past_touch_slop ? (android_ ? 8 : 10) : kInfinity;
+  const double slop = r.config.fails_past_touch_slop ? touchSlop(android_) : kInfinity;
   if (std::hypot(dx, dy) > std::min(slop, pick(r.config.max_dist, kInfinity)) || std::fabs(dx) > pick(r.config.max_delta_x, kInfinity) ||
-      std::fabs(dy) > pick(r.config.max_delta_y, kInfinity) || now_ - r.start_t > pick(r.config.max_duration_ms, 500)) {
+      std::fabs(dy) > pick(r.config.max_delta_y, kInfinity) || now_ - r.start_t > pick(r.config.max_duration_ms, kTapMaxDurationMs)) {
     r.cleanup_consumed = false;
     cleanup(r);
     transition(r, kFailed, 1, event.x, event.y, kUnset);
@@ -1090,7 +1089,7 @@ void Arena::tap_up(Recognizer& r, const PointerEvent& event) {
   r.record(event);
   if (r.state != kBegan || !event.touches.empty()) return;
   const double dx = event.x - r.start_x, dy = event.y - r.start_y;
-  if (now_ - r.start_t > pick(r.config.max_duration_ms, 500) || std::hypot(dx, dy) > pick(r.config.max_dist, kInfinity) ||
+  if (now_ - r.start_t > pick(r.config.max_duration_ms, kTapMaxDurationMs) || std::hypot(dx, dy) > pick(r.config.max_dist, kInfinity) ||
       std::fabs(dx) > pick(r.config.max_delta_x, kInfinity) || std::fabs(dy) > pick(r.config.max_delta_y, kInfinity) ||
       r.max_pointers < pick(r.config.min_pointers, 1)) {
     r.cleanup_consumed = false;
@@ -1511,13 +1510,22 @@ void Arena::tick_wheel(double now) {
 }
 
 bool Arena::wheel(const std::vector<int>& path, WheelPhase phase, const WheelEvent& event) {
-  // a late wheel sample eases from the last sampled pose, with its original end timer.
+  // keep late samples on the current frame clock and their idle deadline on input time.
   const double ease_start = std::max(now_, event.time);
   now_ = event.time;
   if (phase == WheelPhase::kEnd || phase == WheelPhase::kCancel) {
     end_wheel(phase == WheelPhase::kEnd, event.time);
     return false;
   }
+  const auto retarget = [&](Recognizer& r) {
+    // advance the previous ease to the sample time before changing its destination.
+    const double start = std::max(r.wheel_ease_start, ease_start);
+    const double alpha = r.config.wheel_smoothing_ms > 0
+        ? std::min((start - r.wheel_ease_start) / r.config.wheel_smoothing_ms, 1.0)
+        : 1.0;
+    r.wheel_ease_start = start;
+    return alpha;
+  };
   auto locate_wheel = [&](Recognizer& r) {
     Located loc{};
     if (locate_(r.tag, event.x, event.y, loc)) {
@@ -1596,9 +1604,8 @@ bool Arena::wheel(const std::vector<int>& path, WheelPhase phase, const WheelEve
       emit_wheel(*r, kBegan, kPossible, 0, 0, false);
       emit_wheel(*r, kActive, kBegan, 0, 0, false);
     }
-    r->wheel_from_scale = r->wheel_cur_scale;
+    r->wheel_from_scale += (r->wheel_target_scale - r->wheel_from_scale) * retarget(*r);
     r->wheel_target_scale *= wheel_exp(-event.dy * kWheelPinchZoomRate);
-    r->wheel_ease_start = std::max(r->wheel_ease_start, ease_start);
     schedule(*r, kWheelEnd, event.time + kWheelEndMs);
     if (r->config.wheel_smoothing_ms <= 0) {
       r->wheel_cur_scale = r->wheel_target_scale;
@@ -1627,11 +1634,11 @@ bool Arena::wheel(const std::vector<int>& path, WheelPhase phase, const WheelEve
   }
   const double tx = -event.dx;
   const double ty = -event.dy;
-  r->wheel_from_x = r->wheel_cur_x;
-  r->wheel_from_y = r->wheel_cur_y;
+  const double alpha = retarget(*r);
+  r->wheel_from_x += (r->wheel_target_x - r->wheel_from_x) * alpha;
+  r->wheel_from_y += (r->wheel_target_y - r->wheel_from_y) * alpha;
   r->wheel_target_x += tx;
   r->wheel_target_y += ty;
-  r->wheel_ease_start = std::max(r->wheel_ease_start, ease_start);
   schedule(*r, kWheelEnd, event.time + kWheelEndMs);
   if (r->config.wheel_smoothing_ms <= 0) {
     const double dt = first ? (1.0 / 60.0) : std::max(0.004, (event.time - r->wheel_last_t) / 1000.0);

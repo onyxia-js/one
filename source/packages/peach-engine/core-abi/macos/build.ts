@@ -29,8 +29,8 @@ import { nativeSkiaLibraries, nativeSkiaTree } from '../closure/nativeSkia'
 import { createObjectCompiler } from '../closure/objectCompiler'
 import { drawingBindingSources } from '../drawing/binding-sources'
 import { nativeBundleOptions } from '../native/bundle-options'
-import { nativePackageRoot } from '../native/nitro-build'
-import { assembleMacOSApp, minimumMacOS } from './assemble'
+import { appleNitroModules, nativePackageRoot } from '../native/nitro-build'
+import { assembleMacOSApp, prepareMacOSLink } from './assemble'
 import { macCoreCompiler } from './compiler'
 import {
   distributeMacApp,
@@ -48,6 +48,7 @@ import {
 } from './swift-packages'
 import { buildMacOneServices } from './swift-services'
 
+const deploymentTarget = '26.0'
 const here = dirname(fileURLToPath(import.meta.url))
 const abi = dirname(here)
 const repo = resolve(abi, '../../..')
@@ -176,6 +177,23 @@ const nativeGraph = runtimeOut
       platform: 'macos',
       compiled: !devURL,
     })
+const sdk = spawnSync('xcrun', ['--show-sdk-path'], {
+  encoding: 'utf8',
+}).stdout.trim()
+const engineObject = join(engine, 'BunEngine.o')
+const artifact = runtimeOut
+  ? { runtime: runtimeOut }
+  : {
+      link: prepareMacOSLink({
+        output,
+        aot: nativeGraph?.aot,
+        bunCompiler,
+        engineObject,
+        sdkPath: sdk,
+        development: devURL !== null,
+        keepNames: !release,
+      }),
+    }
 const closureCorePromise = runAsync(
   'bun',
   [join(abi, 'closure/build.ts'), 'native', 'library'],
@@ -187,9 +205,6 @@ const closureCorePromise = runAsync(
   },
 )
 const swift = join(output, 'OneMacControls.o')
-const sdk = spawnSync('xcrun', ['--show-sdk-path'], {
-  encoding: 'utf8',
-}).stdout.trim()
 const sdkFrameworks =
   nativeGraph?.oneSdkFrameworks ??
   (runtimeOut
@@ -263,7 +278,7 @@ const lazySwiftSources = [
     : [...(swiftInputs?.sources ?? []), ...[...swiftPackages.packages.values()].flat()]),
 ]
 writeFileSync(bridge, '#import "OneMacosControlsHosting.h"\n')
-const swiftHash = createHash('sha256').update(sdk).update(minimumMacOS)
+const swiftHash = createHash('sha256').update(sdk).update(deploymentTarget)
 for (const path of [...swiftSources, bridge, join(controls, 'OneMacosControlsHosting.h')])
   swiftHash.update(readFileSync(path))
 const identity = swiftHash.digest('hex')
@@ -278,7 +293,7 @@ const oneMacControlsPromise =
         '-sdk',
         sdk,
         '-target',
-        'arm64-apple-macos' + minimumMacOS,
+        'arm64-apple-macos' + deploymentTarget,
         '-O',
         '-whole-module-optimization',
         '-parse-as-library',
@@ -301,7 +316,7 @@ const macServicesPromise = buildMacOneServices({
   output,
   services: oneServices,
   sdkPath: sdk,
-  deploymentTarget: minimumMacOS,
+  deploymentTarget,
   run: runAsync,
   sdkFrameworks,
   sdkSelection: nativeGraph?.oneSdkSelection,
@@ -314,6 +329,7 @@ const markdownPromise = linksMarkdown
   ? runAsync('bun', [join(abi, 'markdown/build.ts'), 'native', markdown])
   : Promise.resolve()
 const lazySwiftDylib = buildMacSwiftPackageDylib({
+  deploymentTarget,
   output,
   sdk,
   sources: lazySwiftSources,
@@ -323,16 +339,19 @@ const lazySwiftDylib = buildMacSwiftPackageDylib({
   ...(splitSwiftPackages ? {} : macOSSwiftFlags(swiftInputs)),
   debug: Boolean(devURL),
 })
+const packageInputs = macOSSwiftFlags(swiftInputs)
 const appSwiftDylibs = splitSwiftPackages
   ? [...swiftPackages.packages].map(([packageId, sources]) =>
       buildMacSwiftPackageDylib({
+        deploymentTarget,
         output,
         sdk,
         name: 'OneSwiftPackage_' + packageId,
         sources,
         support: { library: lazySwiftDylib, modules: swiftPackageKit },
         hasAppPackages: false,
-        ...macOSSwiftFlags(swiftInputs),
+        linkFlags: packageInputs.linkFlags,
+        swiftFlags: [...packageInputs.swiftFlags, ...swiftPackages.flags.get(packageId)!],
         debug: Boolean(devURL),
       }),
     )
@@ -355,16 +374,19 @@ const [, , macServices] = await Promise.all([
   oneMacControlsPromise,
   macServicesPromise,
 ])
-const nitroPackages = nativeGraph?.appleNitroPackages ?? []
-if (runtimeOut || nitroPackages.length)
-  stageMacNitroHeaders(repo, output, swiftPackageKit)
+const nitroPackages = appleNitroModules(
+  config.projectRoot,
+  app?.options.nativeCompiler,
+  nativeGraph?.nitroPackages ?? [],
+)
+if (runtimeOut || nitroPackages.size) stageMacNitroHeaders(repo, output, swiftPackageKit)
 const nitroInputsPromise = compileMacNitroPackages(
   nitroPackages,
   config.projectRoot,
   output,
   swiftPackageKit,
   sdk,
-  minimumMacOS,
+  deploymentTarget,
 )
 const objects = [swift, ...macServices.objects]
 const linksDrawing = Boolean(runtimeOut || devURL || nativeGraph?.drawing)
@@ -502,7 +524,7 @@ await Promise.all(
             '-DNDEBUG',
             '-fobjc-arc',
             ...prefixMapFlags,
-            '-mmacosx-version-min=' + minimumMacOS,
+            '-mmacosx-version-min=' + deploymentTarget,
             '-iquote' + engineRoot,
             ...(swiftServiceSourceSet.has(source)
               ? macServices.swiftFlags
@@ -537,7 +559,6 @@ const swiftDylibs = [
   lazySwiftDylib,
   ...appSwiftDylibs,
 ]
-const engineObject = join(engine, 'BunEngine.o')
 const inputs = [
   ...sanitizerLinkFlags(sanitize),
   engineObject,
@@ -572,12 +593,12 @@ const inputs = [
     ]),
   ].flatMap((name) => ['-framework', name]),
 ]
-if (runtimeOut) {
+if (artifact.runtime !== undefined) {
   console.log(
-    writeAppleRuntime(runtimeOut, {
+    writeAppleRuntime(artifact.runtime, {
       sdk: 'macosx',
       abi: readCoreABI(join(abi, '../native/core/peach_core.h')),
-      deploymentTarget: minimumMacOS,
+      deploymentTarget,
       compiler: bunCompiler,
       engineObject,
       hostScript,
@@ -597,6 +618,10 @@ if (runtimeOut) {
     }),
   )
 } else {
+  const icon =
+    (app?.options.native ? app.options.native.app?.icon : undefined) ?? config.icon
+  // without app.icon the app shows One's icon, which a store listing must not ship
+  if (store && !icon) throw new Error('a Mac App Store build requires app.icon')
   const signing = await macSigningEntitlements({
     bundleId: values['bundle-id'],
     appName,
@@ -608,6 +633,7 @@ if (runtimeOut) {
     output,
   })
   const bundle = assembleMacOSApp({
+    deploymentTarget,
     output,
     appName,
     bundleId: values['bundle-id'],
@@ -633,7 +659,7 @@ if (runtimeOut) {
         ...[app?.options.router?.linking?.scheme ?? []].flat(),
       ]),
     ],
-    icon: (app?.options.native ? app.options.native.app?.icon : undefined) ?? config.icon,
+    icon,
     projectRoot: config.projectRoot,
     nativeRoutePackage: app?.nativeRoutePackage,
     category,
@@ -643,11 +669,8 @@ if (runtimeOut) {
     extraResources: values.resources,
     nativeAssets: nativeGraph?.nativeAssets,
     devURL,
-    aot: nativeGraph?.aot,
-    bunCompiler,
-    engineObject,
+    link: artifact.link,
     hostScript,
-    sdkPath: sdk,
     inputs,
     swiftDylibs,
     release,

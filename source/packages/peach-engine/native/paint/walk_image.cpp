@@ -599,14 +599,13 @@ bool drawDirectSoleClipImage(Walk& walk, SkCanvas* target, double x, double y,
 #endif
             peach_backdrop::invalidate(slot);
 #ifndef PEACH_STANDALONE_CORE
-        if (kind == kKindText && peach_core_scene::sceneReplaysText(slot)) {
-            if (prewarm && prewarmOutOfBudget(false)) return false;
-            if (!importedTextLeaf(walk.dpr, walk.fontGeneration, slot)) return deferRecording();
-            if (prewarm) prewarmSlice.counts[1]++;
-        } else if (kind == kKindText) {
+        if (kind == kKindText) {
             if (walk.flags & kWalkJsText) return false;
             if (prewarm && prewarmOutOfBudget(false)) return false;
-            if (!prepareWalkTextLeaf(walk, slot, x, y, w)) return deferRecording();
+            const bool ready = peach_core_scene::sceneReplaysText(slot)
+                ? importedTextLeaf(walk.dpr, walk.fontGeneration, slot)
+                : prepareWalkTextLeaf(walk, slot, x, y, w);
+            if (!ready) return deferRecording();
             if (prewarm) prewarmSlice.counts[1]++;
         } else if (replayedImage) {
             if (prewarm && prewarmOutOfBudget(false)) return false;
@@ -687,6 +686,7 @@ bool drawDirectSoleClipImage(Walk& walk, SkCanvas* target, double x, double y,
                 }
                 if (contents) {
                     const bool iosInlineText = (header.flags & PEACH_SCENE_PICTURE_TEXT) != 0;
+                    if (iosInlineText && (walk.flags & kWalkJsText)) return false;
                     sk_sp<SkPicture> drawn = picture;
                     if (iosInlineText && walk.dpr > 0) {
                         // rasterize ios inline text at the viewer's draw dpr so zoomed tiles stay crisp.
@@ -736,7 +736,8 @@ bool drawDirectSoleClipImage(Walk& walk, SkCanvas* target, double x, double y,
                             }
                         }
                     }
-                    peach_scene_set_picture(slot, peach::pointerLane(drawn.get()), -1, 0,
+                    peach_scene_set_picture(slot, peach::pointerLane(drawn.get()),
+                                            iosInlineText ? walk.fontGeneration : -1, 0,
                                             iosInlineText ? walk.dpr : 0);
                     if (slot >= 0) {
                         pictures[slot].contentsOnly = true;
@@ -973,6 +974,7 @@ bool importedImageLeaf(const Walk& walk, int slot) {
     SkSurface* surface = walk.canvas->getSurface();
     if (!surface) surface = walk.surface;
     if (!peach_image_paint::storeImported(slot, walk.dpr, surface)) return false;
+    if (slot < static_cast<int>(demandedImages.size())) demandedImages[slot] = 0;
     if (slot >= static_cast<int>(importedImages.size())) importedImages.resize(slot + 1);
     importedImages[slot] = revision;
     return true;

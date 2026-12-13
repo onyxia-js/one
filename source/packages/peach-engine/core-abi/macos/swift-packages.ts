@@ -2,7 +2,10 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { writeSwiftPackageArtifacts } from '../../../one-bundler/src/nativeSourceContract'
+import {
+  swiftPackageCompileFlags,
+  writeSwiftPackageArtifacts,
+} from '../../../one-bundler/src/nativeSourceContract'
 import { oneNativeSources } from '../../../one-native-engine/src/serviceGraph'
 import { cppChecks } from '../build/cpp-checks'
 import { minimumMacOS } from './assemble'
@@ -20,6 +23,7 @@ export const macSwiftPackageHostSources = [
 
 export function macSwiftPackageSources(directories: readonly string[], output: string) {
   const packages = new Map<string, string[]>()
+  const flags = new Map<string, string[]>()
   if (directories.length) {
     const swiftGlue = join(output, 'swift-packages')
     mkdirSync(swiftGlue, { recursive: true })
@@ -39,11 +43,13 @@ export function macSwiftPackageSources(directories: readonly string[], output: s
         ...Object.keys(files).map((name) => join(directory, name)),
         source,
       ])
+      flags.set(packageId, swiftPackageCompileFlags(directory))
     }
   }
   return {
     sources: directories.length ? macSwiftPackageHostSources : [],
     packages,
+    flags,
   }
 }
 
@@ -60,6 +66,7 @@ export function macOSSwiftFlags(inputs: NativeBundleOptions['macOSSwift']) {
 
 export function buildMacSwiftPackageDylib({
   output,
+  deploymentTarget = minimumMacOS,
   sdk,
   sources,
   name = 'OneSwiftPackages',
@@ -72,6 +79,7 @@ export function buildMacSwiftPackageDylib({
   debug = false,
 }: {
   output: string
+  deploymentTarget?: string
   sdk: string
   sources: readonly string[]
   name?: string
@@ -97,7 +105,7 @@ export function buildMacSwiftPackageDylib({
   const module = emitModule && join(emitModule, name + '.swiftmodule')
   if (headers.length)
     writeFileSync(bridge, headers.map((file) => '#import "' + file + '"\n').join(''))
-  const target = 'arm64-apple-macos' + minimumMacOS
+  const target = 'arm64-apple-macos' + deploymentTarget
   const hash = createHash('sha256')
     .update(sdk)
     .update(target)
@@ -173,7 +181,7 @@ export function buildMacSwiftPackageDylib({
       '-O2',
       '-DNDEBUG',
       '-fobjc-arc',
-      '-mmacosx-version-min=' + minimumMacOS,
+      '-mmacosx-version-min=' + deploymentTarget,
       '-c',
       eventsSource,
       '-o',

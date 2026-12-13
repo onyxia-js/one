@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync } from 'node:fs'
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { bunExecutable } from '@one/bundler/bun-process'
@@ -189,6 +189,9 @@ async function runCommand(
     if (template !== 'default' && template !== 'stage')
       throw new Error('one create --template must be default or stage')
     if (!release) throw new Error('one create requires the installed framework')
+    const root = resolve(destination)
+    if (existsSync(root) && (await readdir(root)).length)
+      throw new Error(`Choose an empty directory. ${root} already contains files.`)
     const stage =
       template === 'stage' ? await import('@one/bundler/web-stage') : undefined
     const runtime = values.runtime
@@ -196,12 +199,10 @@ async function runCommand(
       : stage &&
         (await (await import('./nativeRelease')).installWebRuntime(release.root, 'stage'))
     if (stage && runtime) stage.resolveStageRuntime(runtime)
-    const root = resolve(destination)
-    await mkdir(root)
     await cp(
       new URL(template === 'stage' ? 'starter-stage' : 'starter', release.root),
       root,
-      { recursive: true },
+      { recursive: true, force: false },
     )
     if (stage && runtime) {
       const target = join(root, stage.stageRuntimeDirectory)
@@ -243,7 +244,8 @@ async function runCommand(
       ? destination
       : "'" + destination.replaceAll("'", "'\\''") + "'"
     const enter = directory.startsWith('-') ? 'cd -- ' : 'cd '
-    console.log(`Created ${destination}\n\n  ${enter}${directory}\n  one dev`)
+    const cd = root === process.cwd() ? '' : `  ${enter}${directory}\n`
+    console.log(`Created ${destination}\n\n${cd}  one dev`)
     return
   }
   if (command === 'data') {
@@ -297,11 +299,26 @@ async function runCommand(
   }
   const target = command === 'dev' ? values.target : undefined
   const devTarget =
-    target === 'ios-simulator' || target === 'macos' || target === 'ios'
+    target === 'ios-simulator' ||
+    target === 'macos' ||
+    target === 'ios' ||
+    target === 'android' ||
+    target === 'android-x86_64'
       ? target
       : undefined
   if (target !== undefined && !devTarget) throw new Error(oneCommandUsage('dev'))
-  if (devTarget && (process.platform !== 'darwin' || process.arch !== 'arm64'))
+  const androidDev = devTarget === 'android' || devTarget === 'android-x86_64'
+  if (
+    androidDev &&
+    !(process.platform === 'linux' && process.arch === 'x64') &&
+    !(process.platform === 'darwin' && process.arch === 'arm64')
+  )
+    throw new Error('Android development requires Linux x86_64 or an Apple Silicon Mac')
+  if (
+    devTarget &&
+    !androidDev &&
+    (process.platform !== 'darwin' || process.arch !== 'arm64')
+  )
     throw new Error('Native development requires an Apple Silicon Mac with Xcode')
   if (
     devTarget === 'ios-simulator' &&
@@ -311,15 +328,14 @@ async function runCommand(
     }).success
   )
     throw new Error('Install Xcode and select it in Xcode Settings under Locations')
-  if (devTarget === 'ios' && (!values.device || !values['provisioning-profile']))
-    throw new Error('iPhone development requires --device and --provisioning-profile')
   if (
     command === 'dev' &&
     values.device &&
     devTarget !== 'ios-simulator' &&
-    devTarget !== 'ios'
+    devTarget !== 'ios' &&
+    !androidDev
   )
-    throw new Error('--device requires --target ios or ios-simulator')
+    throw new Error('--device requires --target ios, ios-simulator or android')
   if (command === 'dev' && values['provisioning-profile'] && devTarget !== 'ios')
     throw new Error('--provisioning-profile requires --target ios')
   process.chdir(root)
@@ -388,6 +404,10 @@ async function runCommand(
     console.log(
       `Built ${target} · ${relative(process.cwd(), app)} · ${Math.round(performance.now() - started)} ms`,
     )
+    if (target === 'ios-simulator')
+      console.log(
+        'Drag the .app onto a running iOS Simulator, or run `one dev --target ios-simulator` for development.',
+      )
     return
   }
   if (command === 'build' || command === 'export') {
@@ -472,7 +492,8 @@ async function runCommand(
     return { ...compiler, dependencyRoot: installed?.dependencyRoot, host }
   }
   const targetPackages = devTarget ? await loadNative() : undefined
-  const platform = devTarget === 'macos' ? 'macos' : 'ios'
+  const platform = devTarget === 'macos' ? 'macos' : androidDev ? 'android' : 'ios'
+  let rebuildSwiftHost: (() => Promise<void>) | undefined
   const server = await createWebDevServer({
     root,
     cacheDir: join(root, '.one/cache/web'),
@@ -489,8 +510,9 @@ async function runCommand(
           platform,
           dependencyRoot,
           macFacades: host?.macFacades,
+          rebuildSwiftHost,
           bun: releaseRoot ? bunExecutable : undefined,
-          cacheDir: join(root, '.one/cache', platform === 'macos' ? 'macos' : 'native'),
+          cacheDir: join(root, '.one/cache', platform === 'ios' ? 'native' : platform),
           serverUrl,
         })
       },
@@ -508,14 +530,35 @@ async function runCommand(
   if (devTarget && targetPackages) {
     try {
       const { nativeTargetNames } = await import('./nativeRelease')
-      const appName = await targetPackages.openAppleDevHost({
-        target: devTarget,
-        build: targetPackages.host?.build,
-        provisioningProfile: values['provisioning-profile'],
-        root,
-        serverUrl: server.url,
-        device: values.device,
-      })
+      const build = targetPackages.host?.build
+      let appName: string
+      if (devTarget === 'android' || devTarget === 'android-x86_64') {
+        if (!build)
+          throw new Error('Android development requires the installed framework')
+        appName = await targetPackages.openAndroidDevHost({
+          target: devTarget,
+          build,
+          root,
+          serverUrl: server.url,
+          device: values.device,
+        })
+      } else {
+        const open = () =>
+          targetPackages.openAppleDevHost({
+            target: devTarget,
+            build,
+            provisioningProfile: values['provisioning-profile'],
+            root,
+            serverUrl: server.url,
+            device: values.device,
+          })
+        if (devTarget !== 'macos')
+          rebuildSwiftHost = async () => {
+            console.log('Swift source changed. Rebuilding the iOS app…')
+            await open()
+          }
+        appName = await open()
+      }
       console.log(
         `Opened ${appName} on ${nativeTargetNames[devTarget]} · edits reload in place`,
       )

@@ -10,6 +10,7 @@ import {
   readlinkSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -1083,7 +1084,12 @@ export function buildIOSAppResources({
   imageTool?: string
 }) {
   const ios = app?.ios
-  const icon = app?.icon
+  // an app without its own icon shows the One ball; store archives refuse it by name
+  const primary = app?.icon ? 'AppIcon' : 'OneIcon'
+  const icon: NonNullable<NativeAppManifest['icon']> = app?.icon ?? {
+    source: frameworkFile('packages/one-v3/src/build/one-icon.png'),
+    backgroundColor: '#ffffff',
+  }
   const alternates = app?.alternateIcons
   const splash = app?.splash
   const accent = ios?.accentColor
@@ -1112,12 +1118,10 @@ export function buildIOSAppResources({
       readFileSync(frameworkFile('packages/one-v3/src/build/ios/iosAppShell.ts'), 'utf8'),
     ]),
   )
-  const iconSources = Object.values({ AppIcon: icon, ...alternates }).flatMap((item) => [
-    item?.source,
-    item?.dark?.source,
-    item?.tinted?.source,
-  ])
-  if (icon || alternates || splash) assets.update(readFileSync(imageSource))
+  const iconSources = Object.values({ [primary]: icon, ...alternates }).flatMap(
+    (item) => [item?.source, item?.dark?.source, item?.tinted?.source],
+  )
+  assets.update(readFileSync(imageSource))
   for (const file of [
     ...iconSources,
     splash?.source,
@@ -1133,12 +1137,11 @@ export function buildIOSAppResources({
     rmSync(catalog, { recursive: true, force: true })
     rmSync(storyboardFile, { force: true })
     writeFileSync(partial, '{}')
-    if (!icon && !splash && !accent && !customCatalog && !alternates) return
     if (customCatalog) cpSync(customCatalog, catalog, { recursive: true })
     else writeAsset(catalog, {})
 
     const compiler = imageTool ?? join(cache, 'prepare-image')
-    if (!imageTool && (icon || alternates || splash)) {
+    if (!imageTool) {
       const compilerKey = createHash('sha256')
         .update(toolchainKey)
         .update(readFileSync(imageSource))
@@ -1154,13 +1157,13 @@ export function buildIOSAppResources({
       }
     }
 
-    for (const [name, config] of Object.entries({ AppIcon: icon, ...alternates })) {
+    for (const [name, config] of Object.entries({ [primary]: icon, ...alternates })) {
       if (!config) continue
       if (!/^[a-z][a-z0-9_-]*$/i.test(name)) throw new Error(`invalid icon name ${name}`)
       const directory = join(catalog, `${name}.appiconset`)
       if (existsSync(directory)) throw new Error(`asset catalog already contains ${name}`)
       mkdirSync(directory, { recursive: true })
-      if (icon && alternates) {
+      if (app?.icon && alternates) {
         const preview = appIconPreviewName(name === 'AppIcon' ? undefined : name)
         const images = join(catalog, `${preview}.imageset`)
         if (existsSync(images))
@@ -1347,16 +1350,9 @@ export function buildIOSAppResources({
       '--minimum-deployment-target',
       deploymentTarget,
       ...devices,
-      ...(icon
-        ? [
-            '--app-icon',
-            'AppIcon',
-            ...Object.keys(alternates ?? {}).flatMap((name) => [
-              '--alternate-app-icon',
-              name,
-            ]),
-          ]
-        : []),
+      '--app-icon',
+      primary,
+      ...Object.keys(alternates ?? {}).flatMap((name) => ['--alternate-app-icon', name]),
       ...(accent ? ['--accent-color', 'AccentColor'] : []),
       '--output-partial-info-plist',
       partialPlist,
@@ -1452,7 +1448,14 @@ function installShellFiles(
   inputs: [string, string][],
   retainedFiles: ReadonlySet<string>,
 ) {
-  const files = inputs.map(([source, name]) => ({ name, contents: readFileSync(source) }))
+  const files = inputs.flatMap(([source, name]) =>
+    statSync(source).isDirectory()
+      ? fileNames(source).map((file) => ({
+          name: join(name, file),
+          contents: readFileSync(join(source, file)),
+        }))
+      : [{ name, contents: readFileSync(source) }],
+  )
   const key = createHash('sha256')
   for (const { name, contents } of files) {
     key.update(JSON.stringify([name, contents.byteLength])).update(contents)

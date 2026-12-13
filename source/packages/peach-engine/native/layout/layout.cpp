@@ -4393,7 +4393,9 @@ bool hasAuthoredMeasureText(int32_t slot) {
   const auto* record = table ? table->record(table->handle(slot)) : nullptr;
   if (!record) return false;
   if (nodeFacts(slot).kind != paintField("text"))
-    return record->children.empty() && peach_scene::textSize(slot) != 0;
+    return record->children.empty() && (peach_scene::textSize(slot) != 0 ||
+        ((nodeFacts(slot).flags & kNodeTextInput) &&
+         peach_core_scene::sceneDevice().personality == PEACH_PERSONALITY_IOS));
   if (!peach_core_scene::collectedSceneText(slot).empty()) return true;
   const int parent = table->resolve(record->parent);
   return parent >= 0 && (nodeProps(parent).get("_isTextInput").truthy() ||
@@ -5318,6 +5320,7 @@ void peach_layout_node_free(int32_t slot) {
   peach_layout::releaseParagraph(slot);
   peach_layout::releasePreparedParagraph(slot);
   if (YGNodeRef owner = YGNodeGetOwner(node)) {
+    if (const auto* flow = blockFlowOwner(node)) markFlexTextContainerDirty(slotOf(flow));
     moveLayoutRoots(node, owner, nullptr);
     YGNodeRemoveChild(owner, node);
     invalidateSplitHeight(owner);
@@ -5353,8 +5356,6 @@ void peach_layout_node_free(int32_t slot) {
   gInitialLetterTextStarts.erase(slot);
   gCollapsedTableBorders.erase(slot);
   if constexpr (peach_block::kInlineLayout) gInlineFragments.erase(slot);
-  if (const auto* owner = gNodes[slot] ? blockFlowOwner(gNodes[slot]) : nullptr)
-    markFlexTextContainerDirty(slotOf(owner));
   for (size_t i = 0; i < gDirtyFlexTextContainers.size();) {
     if (gDirtyFlexTextContainers[i] == slot) {
       gDirtyFlexTextContainers[i] = gDirtyFlexTextContainers.back();

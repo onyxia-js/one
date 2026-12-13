@@ -216,6 +216,7 @@ export function appleSDKPath(sdk: AppleSDK) {
 }
 
 function xcrun(sdk: AppleSDK, args: string[]) {
+  // runner-toolchain-platform: darwin
   return execFileSync('xcrun', ['--sdk', sdk, ...args], {
     encoding: 'utf8',
   }).trim()
@@ -223,6 +224,7 @@ function xcrun(sdk: AppleSDK, args: string[]) {
 
 export function appleToolchain(sdk: AppleSDK) {
   const xcode = /^Xcode (\S+)/.exec(
+    // runner-toolchain-platform: darwin
     execFileSync('xcodebuild', ['-version'], { encoding: 'utf8' }),
   )?.[1]
   if (!isXcodeVersion(xcode)) throw new Error('Unrecognized Xcode version: ' + xcode)
@@ -382,6 +384,15 @@ export function readAppleRuntime(directory: string, sdk: AppleSDK, abi: string) 
     throw new Error(
       `Incompatible One runtime at ${root} for ${sdk}, ABI ${abi}, SDK ${generation}`,
     )
+  if (sdk === 'macosx') {
+    // runner-toolchain-platform: darwin
+    const host = execFileSync('sw_vers', ['-productVersion'], { encoding: 'utf8' }).trim()
+    const version = host.split('.').length === 2 ? host + '.0' : host
+    if (!Bun.semver.satisfies(version, '>=' + manifest.deploymentTarget))
+      throw new Error(
+        `This One runtime requires macOS ${manifest.deploymentTarget} or later. This Mac runs macOS ${host}.`,
+      )
+  }
   // this executable compiles the program the runtime's engine runs, and Bun loads
   // only bytecode from its own revision; `bun --revision` prints version+shortsha
   const engineRevision = manifest.compilerRevision.split('+').at(-1) ?? ''

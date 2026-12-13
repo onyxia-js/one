@@ -8,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { basename, dirname, join, relative } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import {
   frameworkGeneratedHeader,
   linkedSwiftRouteBindings,
@@ -1750,16 +1750,8 @@ export function kotlinSourceId(root: string, file: string): string {
   return `K_${createHash('sha256').update(path).digest('hex').slice(0, 16)}`
 }
 
-export function swiftPodManifest(
-  file: string,
-  source: string,
-): {
-  languageMode: 5 | 6
-  mainActorIsolation: boolean
-} {
+export function swiftPodManifest(file: string, source: string) {
   const list = tokens(file, source)
-  const modes = new Set<number>()
-  let mainActorIsolation = false
   for (let i = 0; i < list.length; i++) {
     if (
       list[i].text === '.' &&
@@ -1768,6 +1760,20 @@ export function swiftPodManifest(
     ) {
       fail(file, list[i], 'SwiftPM package dependencies are unsupported by One prebuild')
     }
+  }
+  return swiftPackageSettings(file, list)
+}
+
+function swiftPackageSettings(
+  file: string,
+  list: Token[],
+): {
+  languageMode: 5 | 6
+  mainActorIsolation: boolean
+} {
+  const modes = new Set<number>()
+  let mainActorIsolation = false
+  for (let i = 0; i < list.length; i++) {
     if (
       list[i].text === '.' &&
       list[i + 1]?.text === 'swiftLanguageMode' &&
@@ -1808,6 +1814,47 @@ export function swiftPodManifest(
     throw new Error(`${file}: unsupported swift language mode v${languageMode}`)
   }
   return { languageMode, mainActorIsolation }
+}
+
+// swiftpm compiles a package in the language mode and default isolation its manifest names
+export function swiftPackageCompileFlags(packageDir: string): string[] {
+  const manifest = join(packageDir, 'Package.swift')
+  const { languageMode, mainActorIsolation } = swiftPackageSettings(
+    manifest,
+    tokens(manifest, readFileSync(manifest, 'utf8')),
+  )
+  return [
+    '-swift-version',
+    String(languageMode),
+    ...(mainActorIsolation ? ['-default-isolation', 'MainActor'] : []),
+  ]
+}
+
+// swiftpm builds a test target from Tests/<name> unless its path says otherwise, and never into the app
+function swiftTestFolders(packageDir: string): Set<string> {
+  const manifest = readFileSync(join(packageDir, 'Package.swift'), 'utf8')
+  const folders = new Set<string>()
+  for (const call of manifest.split(/\.testTarget\s*\(/).slice(1)) {
+    let depth = 1
+    let end = 0
+    while (end < call.length && depth > 0) {
+      if (call[end] === '"') {
+        end = call.indexOf('"', end + 1)
+        if (end < 0) break
+      } else if (call[end] === '(') depth++
+      else if (call[end] === ')') depth--
+      end++
+    }
+    const target = call.slice(0, end)
+    const path = /\bpath:\s*"([^"]*)"/.exec(target)?.[1]
+    const name = /\bname:\s*"([^"]*)"/.exec(target)?.[1]
+    if (path === undefined && name === undefined)
+      throw new Error(
+        `${packageDir}/Package.swift: a test target needs a literal name or path`,
+      )
+    folders.add(resolve(packageDir, path ?? `Tests/${name}`))
+  }
+  return folders
 }
 
 export function writeNativeSourceDeclaration(
@@ -1865,7 +1912,9 @@ export function writeSwiftPackageArtifacts(
     linkedPlatform && linkedSwiftRouteBindings(packageDir, linkedPlatform)
   const sources = new Map<string, NativeSourceContract>()
   const generated = new Set<string>()
+  const tests = swiftTestFolders(packageDir)
   const visit = (dir: string) => {
+    if (tests.has(resolve(dir))) return
     const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
       a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
     )
