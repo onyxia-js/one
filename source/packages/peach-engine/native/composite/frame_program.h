@@ -387,18 +387,18 @@ class FrameProgram {
   bool encode(WGPUCommandEncoder encoder, WGPUTexture texture, uint32_t width, uint32_t height,
               const std::vector<Layer>& layers, const std::vector<WGPUTextureView>& textures,
               const GlassMaterials& materials, uint64_t content, WGPUTexture singleBacking,
-              WGPUTexture underlay = nullptr) {
+              WGPUTexture underlay = nullptr, bool preserveTarget = false) {
     if (offscreenWidth_ != width || offscreenHeight_ != height) trim();
     offscreenWidth_ = width;
     offscreenHeight_ = height;
     glass_.frame();
-    if (layers.size() == 1 && fullBacking(layers.front(), singleBacking, width, height) &&
+    if (!preserveTarget && layers.size() == 1 && fullBacking(layers.front(), singleBacking, width, height) &&
         copyBacking(encoder, texture, width, height, singleBacking)) {
       finishFrame();
       return false;
     }
-    const bool clear = !underlay || !matchesSurface(underlay, width, height) ||
-        !copyBacking(encoder, texture, width, height, underlay);
+    const bool clear = !preserveTarget && (!underlay || !matchesSurface(underlay, width, height) ||
+        !copyBacking(encoder, texture, width, height, underlay));
     const auto view = procs_.textureCreateView(texture, nullptr);
     ops_.clear();
     staging_.clear();
@@ -779,7 +779,11 @@ class FrameProgram {
           }
           const std::array<uint32_t, 4> bounds = groupBounds(layer, 0);
           const std::array<uint32_t, 4> srcRect = local(target, bounds);
-          if (srcRect[2] > 0 && srcRect[3] > 0) {
+          const double bSigma = layer.fields[kEffectParams];
+          const int flags = static_cast<int>(layer.fields[kEffectParams + 1]);
+          const bool hasMatrix = (flags & 1) != 0;
+          const bool matrixBefore = (flags & 2) != 0;
+          if (srcRect[2] > 0 && srcRect[3] > 0 && (bSigma > 0 || hasMatrix)) {
             const uint32_t bx = target.x + srcRect[0], by = target.y + srcRect[1];
             const uint32_t bw = srcRect[2], bh = srcRect[3];
             Target content = take(bw, bh, bx, by);
@@ -792,10 +796,6 @@ class FrameProgram {
             seed.seedOrigin[0] = srcRect[0];
             seed.seedOrigin[1] = srcRect[1];
             ops_.push_back(std::move(seed));
-            const double bSigma = layer.fields[kEffectParams];
-            const int flags = static_cast<int>(layer.fields[kEffectParams + 1]);
-            const bool hasMatrix = (flags & 1) != 0;
-            const bool matrixBefore = (flags & 2) != 0;
             const std::array<uint32_t, 4> full{0, 0, bw, bh};
             Target* cur = &content;
             Target* next = &spare;

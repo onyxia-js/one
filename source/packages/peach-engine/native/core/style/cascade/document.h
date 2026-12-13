@@ -78,7 +78,11 @@ using AncestorFeatureMask = std::array<uint64_t, 16>;
 
 class AncestorFilter {
 public:
-  bool contains(Feature feature) const;
+  bool contains(Feature feature) const {
+    if (!feature) return true;
+    const auto hash = ancestorFilterHash(feature);
+    return counts_[hash & 511] && counts_[(hash >> 9) & 511];
+  }
   void push(const Element& element, const AncestorFeatureMask* mask = nullptr);
   void pop(const Element& element, const AncestorFeatureMask* mask = nullptr);
 
@@ -340,7 +344,7 @@ private:
   void indexSelector(const SheetChunk& chunk, const Selector& selector, Feature subject,
                      std::vector<Relation> route);
   void populateElementIndex(ElementIndex& added);
-  static void indexElement(ElementIndex& index, const Element& element, bool add);
+  void indexElement(ElementIndex& index, const Element& element, bool add);
   static void indexFeature(ElementIndex& index, Slot slot, Feature feature, bool add);
   void changeFeature(Slot slot, Feature feature);
   void invalidateChunk(const SheetChunk& chunk);
@@ -407,6 +411,7 @@ private:
   std::vector<uint32_t> indexedSheetOrder_;
   std::vector<Sheet> sheets_;
   std::unordered_map<Feature, RuleBucket, FeatureHash> rules_;
+  uint32_t ruleStates_ = 0;
   AncestorFeatureMask ancestorFeatureMask_{};
   ElementIndex elementsByFeature_;
   std::unordered_map<Feature, std::vector<Invalidation>, FeatureHash> invalidations_;

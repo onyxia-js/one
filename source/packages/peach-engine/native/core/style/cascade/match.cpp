@@ -53,12 +53,6 @@ void AncestorFilter::update(const Element& element, int step, const AncestorFeat
 void AncestorFilter::push(const Element& element, const AncestorFeatureMask* mask) { update(element, 1, mask); }
 void AncestorFilter::pop(const Element& element, const AncestorFeatureMask* mask) { update(element, -1, mask); }
 
-bool AncestorFilter::contains(Feature feature) const {
-  if (!feature) return true;
-  const auto hash = ancestorFilterHash(feature);
-  return counts_[hash & 511] && counts_[(hash >> 9) & 511];
-}
-
 // selectors-4 :lang(): the nearest lang attribute names the element's language,
 // and a range matches it whole or as a prefix ending at a subtag, with * as any
 // first subtag
@@ -398,7 +392,7 @@ bool StyleDocument::needsGenerated(Node origin, GeneratedPseudo generated) const
   if (generatedUniversal_[gIdx] && matches({})) return true;
   bool found = false;
   eachFeature(*record, [&](Feature key) { if (!found) found = matches(key); });
-  for (uint32_t state = record->state; !found && state; state &= state - 1)
+  for (uint32_t state = record->state & ruleStates_; !found && state; state &= state - 1)
     found = matches({SelectorOp::State, state & (0u - state)});
   return found;
 }
@@ -454,7 +448,7 @@ void StyleDocument::collectMatchesRecord(const Element& target, Node node, std::
   };
   add({});
   eachFeature(*record, add);
-  for (uint32_t state = record->state; state; state &= state - 1)
+  for (uint32_t state = record->state & ruleStates_; state; state &= state - 1)
     add({SelectorOp::State, state & (0u - state)});
   auto buckets = overflow.empty() ? std::span(local.data(), used) : std::span(overflow);
   std::optional<AncestorFilter> rebuilt;

@@ -898,10 +898,30 @@ void paintFill(Walk& walk, float r, float g, float b, float a, double x, double 
         walk.canvas->drawDrawable(draw.get());
         return;
     }
+    const bool trackLevelScrim = walk.surface && !walk.retaining &&
+        !(walk.flags & kWalkRecording) && !shader && !blender && blendMode < 0 &&
+        tl == 0 && tr == 0 && br == 0 && bl == 0 && shape <= 0 &&
+        walk.canvas == walk.surface->getCanvas() &&
+        peach_backdrop::persistentDevice(walk.canvas, SkCanvasPriv::TopDevice(walk.canvas)) &&
+        glassMaterial.levels().current(walk.surface) != nullptr &&
+        walk.canvas->getTotalMatrix().rectStaysRect();
+    bool coversSurface = false;
+    if (trackLevelScrim) {
+        const SkRect dev = walk.canvas->getTotalMatrix().mapRect(
+            SkRect::MakeXYWH(static_cast<float>(x), static_cast<float>(y),
+                             static_cast<float>(w), static_cast<float>(h)));
+        coversSurface = dev.left() <= 0.0f && dev.top() <= 0.0f &&
+            dev.right() >= static_cast<float>(walk.surface->width()) &&
+            dev.bottom() >= static_cast<float>(walk.surface->height());
+    }
     if (coreAnimationRect &&
-        drawCoreAnimationRect(walk.canvas, {r, g, b, a}, SkRect::MakeXYWH(x, y, w, h))) return;
+        drawCoreAnimationRect(walk.canvas, {r, g, b, a}, SkRect::MakeXYWH(x, y, w, h))) {
+        if (coversSurface) glassMaterial.levels().noteScrim(walk.surface, {r, g, b, a});
+        return;
+    }
     peach_box_fill(walk.canvas, r, g, b, a, x, y, w, h, tl, tr, br, bl, shape,
                    antiAlias, blendMode, shader, blender, caRounded, recordingScale(walk));
+    if (coversSurface) glassMaterial.levels().noteScrim(walk.surface, {r, g, b, a});
 }
 
 // whether ink in these device pixels can change a pixel the damage clip repaints
@@ -4379,7 +4399,7 @@ static void settleOverAppPortals() {
             for (size_t j = 0; !listed && j + 2 < now.rows.size(); j += 3)
                 listed = now.rows[j] == slot && now.rows[j + 1] == tag;
             changed = !listed && slot >= 0 && ints(slot)[kTag] == tag &&
-                      (ints(slot)[kFlags] & kPortalView);
+                      (ints(slot)[kFlags] & kPortalView) && !peach_paint::paintNodeSkips(slot);
         }
         if (changed) overAppLeft++;
     }
@@ -6325,13 +6345,18 @@ int peach_paint_walk(
     walk.retainedStats = retainedStats;
     struct RetainedScope {
         Walk* previous;
-        explicit RetainedScope(Walk& current) : previous(retainedWalk) {
+        bool previousMotionClip;
+        explicit RetainedScope(Walk& current)
+            : previous(retainedWalk), previousMotionClip(peach_box::gMotionClipActive) {
             retainedWalk = &current;
+            peach_box::gMotionClipActive =
+                (current.flags & kWalkAppMotion) && !(current.flags & (kWalkRecording | kWalkPrewarm));
             peach_backdrop::beginWalk();
             bumpHostOverflowClipEpoch();
         }
         ~RetainedScope() {
             retainedWalk = previous;
+            peach_box::gMotionClipActive = previousMotionClip;
             peach_backdrop::beginWalk();
             bumpHostOverflowClipEpoch();
         }

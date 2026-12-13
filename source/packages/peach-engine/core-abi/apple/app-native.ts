@@ -15,7 +15,7 @@ import { swiftModule, type SwiftToolchain } from '../build/swift-module'
 import { createObjectCompiler } from '../closure/objectCompiler'
 import { type appleNitroModules, nitroPackageInputs } from '../native/nitro-build'
 import { linkDeferredAppleFramework } from './deferred-framework'
-import { nitroPodInputs } from './nitro-pods'
+import { podInputs } from './nitro-pods'
 import type { AppleCompileKit } from './runtime'
 
 // app-owned Swift and Nitro sources, compiled against the installed runtime's kit
@@ -28,6 +28,8 @@ export async function compileInstalledAppNative({
   nitroModules,
   swiftPackages,
   appPackages,
+  reactNative = false,
+  reactNativeLibraries = [],
 }: {
   root: string
   output: string
@@ -36,12 +38,15 @@ export async function compileInstalledAppNative({
   nitroModules: ReturnType<typeof appleNitroModules>
   swiftPackages: readonly string[]
   appPackages: ReturnType<typeof appPackageInputs>
+  reactNative?: boolean
+  reactNativeLibraries?: readonly string[]
 }) {
   const objects: string[] = []
   const linkFlags: string[] = []
   const deferred: Array<Promise<Awaited<ReturnType<typeof linkDeferredAppleFramework>>>> =
     []
-  if (!nitroModules.size && !swiftPackages.length) return { objects, linkFlags, deferred }
+  if (!nitroModules.size && !swiftPackages.length && !reactNativeLibraries.length)
+    return { objects, linkFlags, deferred }
   if (!kit) throw new Error('Install a One iOS runtime that compiles app native modules')
   const work = join(output, 'app-native')
   mkdirSync(work, { recursive: true })
@@ -69,7 +74,7 @@ export async function compileInstalledAppNative({
     compileObject(source, object, base, [...flags])
   const nitroIncludes = join(kit.directory, 'nitro-include')
   const nitroVersion = linkedNitroVersion(nitroIncludes)
-  const pods = await nitroPodInputs([...nitroModules.keys()])
+  const pods = await podInputs([...nitroModules.keys()], reactNativeLibraries, work)
   await Promise.all(
     pods.sources.map(async ({ file, flags }, index) => {
       const object = join(work, `pod-${index}-${basename(file)}.o`)
@@ -79,7 +84,12 @@ export async function compileInstalledAppNative({
         file,
         object,
         base.filter((flag) => !flag.startsWith('-std=')),
-        flags,
+        // react native libraries include <React/...> and yoga from the kit
+        [
+          ...flags,
+          '-I' + nitroIncludes,
+          '-I' + join(kit.directory, 'node_modules/react-native/ReactCommon/yoga'),
+        ],
       )
     }),
   )
@@ -94,7 +104,7 @@ export async function compileInstalledAppNative({
       work,
       kit.directory,
       [...kit.nativeFlags],
-      false,
+      reactNative,
     )
     const { module } = inputs
     if (modules.has(module)) throw new Error(`duplicate Nitro module ${module}`)

@@ -67,9 +67,70 @@
 
 namespace peach_box {
 bool gForceAnalyticSquircle = false;
+bool gMotionClipActive = false;
 bool gTrackRecordedSquircle = false;
 double gRecordingBaseScale = 1;
 double gRecordedMaxSquircleRadius = 0;
+
+namespace {
+struct ClipEntry {
+    double cx, cy, dw, dh, dtl, dtr, dbr, dbl, squircle;
+};
+std::vector<ClipEntry> prevClipSizes;
+std::vector<ClipEntry> currClipSizes;
+
+bool sameClipSize(const ClipEntry& a, const ClipEntry& b) {
+    return std::fabs(a.dw - b.dw) <= 0.25 && std::fabs(a.dh - b.dh) <= 0.25 &&
+           std::fabs(a.dtl - b.dtl) <= 0.25 && std::fabs(a.dtr - b.dtr) <= 0.25 &&
+           std::fabs(a.dbr - b.dbr) <= 0.25 && std::fabs(a.dbl - b.dbl) <= 0.25 &&
+           a.squircle == b.squircle;
+}
+}  // namespace
+
+void beginClipFrame() {
+    prevClipSizes.swap(currClipSizes);
+    currClipSizes.clear();
+}
+
+#ifdef SK_GRAPHITE
+bool clipActivelyResizing(const SkCanvas* canvas, double x, double y, double w, double h,
+                          double tl, double tr, double br, double bl, double squircle) {
+    const SkMatrix& m = canvas->getTotalMatrix();
+    const double sx = std::hypot(static_cast<double>(m.getScaleX()), static_cast<double>(m.getSkewY()));
+    const double sy = std::hypot(static_cast<double>(m.getSkewX()), static_cast<double>(m.getScaleY()));
+    const double sr = std::max(sx, sy);
+    const SkPoint center = m.mapPoint({static_cast<float>(x + w * 0.5), static_cast<float>(y + h * 0.5)});
+    const ClipEntry entry = {center.x(), center.y(), w * sx, h * sy,
+                             tl * sr, tr * sr, br * sr, bl * sr, squircle};
+    bool dup = false;
+    for (const ClipEntry& existing : currClipSizes) {
+        if (sameClipSize(existing, entry) &&
+            std::fabs(existing.cx - entry.cx) <= 1.0 &&
+            std::fabs(existing.cy - entry.cy) <= 1.0) {
+            dup = true;
+            break;
+        }
+    }
+    if (!dup && currClipSizes.size() < 64) currClipSizes.push_back(entry);
+    bool matchedSame = false;
+    bool matchedChanged = false;
+    for (const ClipEntry& prev : prevClipSizes) {
+        if (sameClipSize(prev, entry)) {
+            matchedSame = true;
+            break;
+        }
+        // an overlapping clip whose device-space dimensions changed since the prior frame
+        // is actively resizing or scaling (including controller-driven menus and sheets).
+        const double reachX = std::max(prev.dw, entry.dw) * 0.5 + 64.0;
+        const double reachY = std::max(prev.dh, entry.dh) * 0.5 + 64.0;
+        if (std::fabs(prev.cx - entry.cx) <= reachX && std::fabs(prev.cy - entry.cy) <= reachY) {
+            matchedChanged = true;
+        }
+    }
+    if (matchedSame) return false;
+    return matchedChanged || gMotionClipActive;
+}
+#endif
 }
 
 extern "C" EMSCRIPTEN_KEEPALIVE SkData* peach_skpicture_serialize(const SkPicture* picture) {
@@ -157,10 +218,8 @@ struct Point {
     double x, y;
 };
 
-// ios continuous corners are what CALayer cornerCurve .continuous renders:
-// QuartzCore's supercircle shader, decoded in docs/ios-continuous-corners.md
-// on the iOS 27 simulator and matched to CALayer pixels by
-// scripts/debug/uikit-continuous-corner-probe. a corner of radius r
+// ios continuous corners are what CALayer cornerCurve .continuous renders.
+// a corner of radius r
 // owns a zone reaching kZone * r along both edges. in the zone's frame, scaled
 // so each edge sits at 1 and the zone's inner corner at the origin, the
 // outline is the zero set of
@@ -533,6 +592,14 @@ int drawBox(SkCanvas* canvas, const SkPaint& paint, double x, double y, double w
             drawRRect(canvas, rrect(x, y, w, h, clamped), paint);
             return 0;
         }
+#ifdef SK_GRAPHITE
+        if (canvas->recorder() &&
+            peach_box::clipActivelyResizing(canvas, x, y, w, h, clamped.tl, clamped.tr,
+                                            clamped.br, clamped.bl, squircle)) {
+            drawRRect(canvas, rrect(x, y, w, h, clamped), paint);
+            return 0;
+        }
+#endif
         // blur mask filters are translation-invariant, so translating the canvas
         // lets blurred squircle shadows keep a stable (0,0) SkPath generation id.
         const bool local = (x != 0 || y != 0) && paint.getStyle() == SkPaint::kFill_Style &&
@@ -559,6 +626,17 @@ void clipContinuousBox(SkCanvas* canvas, double x, double y, double w, double h,
         canvas->clipRRect(rrect(x, y, w, h, clamped), op, true);
         return;
     }
+#ifdef SK_GRAPHITE
+    if (canvas->recorder()) {
+        // resizing or scaling a squircle clip path every frame triggers full CPU mask
+        // rasterization in graphite; use an analytic rrect clip while actively changing.
+        if (peach_box::clipActivelyResizing(canvas, x, y, w, h, clamped.tl, clamped.tr,
+                                            clamped.br, clamped.bl, squircle)) {
+            canvas->clipRRect(rrect(x, y, w, h, clamped), op, true);
+            return;
+        }
+    }
+#endif
     const SkM44 matrix = canvas->getLocalToDevice();
     canvas->translate(static_cast<float>(x), static_cast<float>(y));
     canvas->clipPath(squirclePath(0, 0, w, h, clamped, squircle), op, true);
@@ -831,7 +909,7 @@ size_t gShadowMaskBytes = 0;
 // quartz core's mask blur while the sigma in texels is at most 8: a separable
 // gaussian of kernel radius ceil(2.5 sigma) whose weights exp(-k^2 / (2 sigma^2))
 // are 14-bit fixed point summing to 1, run on the 8-bit mask along x then y
-// (docs/ios-framework-oracle/shadows-quartzcore.md). the caller halves the grid
+// the caller halves the grid
 // and sigma together so the sigma never exceeds 8
 void gaussianBlurMask(uint8_t* texels, int width, int height, double sigma) {
     const int radius = static_cast<int>(std::ceil(2.5 * sigma));
@@ -869,7 +947,7 @@ void gaussianBlurMask(uint8_t* texels, int width, int height, double sigma) {
 
 // quartz core scan-converts a shadowPath's corner arcs, which are cubics, as
 // pieces whose x is a quadratic of y, and a texel row sees the chord between
-// the edge's x at its top and bottom (docs/ios-framework-oracle/shadows-quartzcore.md).
+// the edge's x at its top and bottom.
 // a piece through the cubic's ends takes the leading coefficient 0.9 * S / dy^3,
 // S being cross terms of the control points; the cubic splits at t = 0.5 until
 // the area between it and the quadratic over each third of t is at most 0.125
