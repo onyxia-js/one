@@ -244,7 +244,7 @@ namespace peach_text_input {
 bool isFocused(int slot) { return slot >= 0 && cursorNode == peach_scene_node_handle(slot); }
 bool holdsCaret(int slot) {
   if (!cursorNode && caretPaint.empty()) return false;
-  const int owner = isField(slot) ? slot : integer(slot, peach_scene::kParent);
+  const int owner = textFieldOwner(slot);
   return isFocused(owner) || caretPaint.contains(slot) ||
       (owner != slot && owner >= 0 && caretPaint.contains(owner));
 }
@@ -253,6 +253,7 @@ bool isField(int slot) {
 }
 int textFieldOwner(int paragraph) {
   if (isField(paragraph)) return paragraph;
+  if (peach_paint::nodeFacts(paragraph).kind != peach_paint::paintField("text")) return -1;
   const int parent = integer(paragraph, peach_scene::kParent);
   return isField(parent) ? parent : -1;
 }
@@ -456,7 +457,15 @@ static std::optional<std::array<double, 7>> localCaret(int slot, uint64_t node, 
     const double boxH = number(slot, peach_scene::kHeight) - inset[0] - inset[2];
     if (boxH > 0) height = std::min(height, boxH);
     if (height > 0) {
-      return std::array{inset[3] + 1, inset[0], height,
+      double top = inset[0];
+      if (t[peach_style_store::kTOutHasTextAlignVertical] &&
+          t[peach_style_store::kTOutTextAlignVertical] == 3 && boxH > height) {
+        double centered = (boxH - height) / 2;
+        if (device.personality == PEACH_PERSONALITY_IOS && device.scale > 0)
+          centered = std::round(centered * device.scale) / device.scale;
+        top += centered;
+      }
+      return std::array{inset[3] + 1, top, height,
                         double(tint[0]), double(tint[1]), double(tint[2]), blink.opacity()};
     }
   }
@@ -640,7 +649,10 @@ bool layoutCaretRect(double* rect) {
   int slot = owner;
   auto caret = peach_text_caret_pack(owner);
   if (caret.empty()) {
-    slot = integer(owner, peach_scene::kFirstChild);
+    for (slot = integer(owner, peach_scene::kFirstChild); slot >= 0;
+         slot = integer(slot, peach_scene::kNextSibling)) {
+      if (peach_paint::nodeFacts(slot).kind == peach_paint::paintField("text")) break;
+    }
     if (slot < 0) return false;
     caret = peach_text_caret_pack(slot);
   }

@@ -189,7 +189,7 @@ export declare class VTFrameProcessor extends SDKHandle {
      * func process(parameters: any VTFrameProcessorParameters) async throws -> any VTFrameProcessorParameters
      * @availability macOS 15.4+
      */
-    processParametersCompletionHandler(parameters: SDKHandle, completionHandler: ((arg0: SDKHandle, arg1: (NativeError) | null) => void)): void;
+    processParametersAsync(parameters: SDKHandle): Promise<SDKHandle>;
     /**
      * func startSession(configuration: any VTFrameProcessorConfiguration) throws
      * @availability macOS 15.4+
@@ -1575,7 +1575,7 @@ export declare class VTSuperResolutionScalerConfiguration extends SDKHandle {
      * func downloadConfigurationModel() async throws
      * @availability macOS 26.0+
      */
-    downloadConfigurationModel(completionHandler: ((arg0: (NativeError) | null) => void)): void;
+    downloadConfigurationModel(): Promise<void>;
     /**
      * init?(frameWidth: Int, frameHeight: Int, scaleFactor: Int, inputType: VTSuperResolutionScalerConfiguration.InputType, usePrecomputedFlow: Bool, qualityPrioritization: VTSuperResolutionScalerConfiguration.QualityPrioritization, revision: VTSuperResolutionScalerConfiguration.Revision)
      * @availability macOS 26.0+

@@ -10,7 +10,6 @@ type $SDK2 = (_CoreGraphics_CGColor) | null;
 type $SDK4 = (Array<EKRecurrenceRule>) | null;
 type $SDK5 = (_Foundation_TimeZone) | null;
 type $SDK8 = (Array<EKCalendar>) | null;
-type $SDK9 = ((arg0: boolean, arg1: (NativeError) | null) => void);
 type $SDK12 = (Array<EKRecurrenceDayOfWeek>) | null;
 type $SDK13 = (Array<_Foundation_NSNumber>) | null;
 type $SDK14 = (EKRecurrenceEnd) | null;
@@ -762,22 +761,22 @@ export declare class EKEventStore extends SDKHandle {
      * @availability iOS 6.0+
      * @deprecated iOS 17.0
      */
-    requestAccess(entityType: EKEntityType, completion: $SDK9): void;
+    requestAccess(entityType: EKEntityType): Promise<boolean>;
     /**
      * func requestFullAccessToEvents() async throws -> Bool
      * @availability iOS 17.0+
      */
-    requestFullAccessToEvents(completion: $SDK9): void;
+    requestFullAccessToEvents(): Promise<boolean>;
     /**
      * func requestFullAccessToReminders() async throws -> Bool
      * @availability iOS 17.0+
      */
-    requestFullAccessToReminders(completion: $SDK9): void;
+    requestFullAccessToReminders(): Promise<boolean>;
     /**
      * func requestWriteOnlyAccessToEvents() async throws -> Bool
      * @availability iOS 17.0+
      */
-    requestWriteOnlyAccessToEvents(completion: $SDK9): void;
+    requestWriteOnlyAccessToEvents(): Promise<boolean>;
     /**
      * func reset()
      * @availability iOS 5.0+
@@ -1359,12 +1358,12 @@ export declare class EKVirtualConferenceProvider extends SDKHandle {
      * func fetchAvailableRoomTypes() async throws -> [EKVirtualConferenceRoomTypeDescriptor]
      * @availability iOS 15.0+
      */
-    fetchAvailableRoomTypes(completionHandler: ((arg0: (Array<EKVirtualConferenceRoomTypeDescriptor>) | null, arg1: (NativeError) | null) => void)): void;
+    fetchAvailableRoomTypes(): Promise<Array<EKVirtualConferenceRoomTypeDescriptor>>;
     /**
      * func fetchVirtualConference(identifier: EKVirtualConferenceRoomTypeIdentifier) async throws -> EKVirtualConferenceDescriptor
      * @availability iOS 15.0+
      */
-    fetchVirtualConference(identifier: string, completionHandler: ((arg0: (EKVirtualConferenceDescriptor) | null, arg1: (NativeError) | null) => void)): void;
+    fetchVirtualConference(identifier: string): Promise<EKVirtualConferenceDescriptor>;
     /** init() */
     static init(): EKVirtualConferenceProvider;
     readonly $type: {

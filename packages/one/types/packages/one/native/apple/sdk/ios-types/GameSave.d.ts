@@ -125,13 +125,13 @@ export declare class GSSyncedDirectory extends SDKHandle {
     /** func close() */
     close(): void;
     /** func finishSyncing(_ statusDisplay: UIWindow) async */
-    finishSyncingCompletionHandler(statusDisplay: _UIKit_UIWindow, completion: (() => void)): void;
+    finishSyncing(statusDisplay: _UIKit_UIWindow): Promise<void>;
     /** func finishSyncing() async */
-    finishSyncingCompletionHandler90901(completion: (() => void)): void;
+    finishSyncingAsync(): Promise<void>;
     /** func resolveConflicts(with version: GSSyncedDirectoryVersion) */
     resolveConflicts(version: GSSyncedDirectoryVersion): void;
     /** func triggerPendingUpload() async -> Bool */
-    triggerPendingUpload(completion: ((arg0: boolean) => void)): void;
+    triggerPendingUpload(): Promise<boolean>;
     /** var directoryState: GSSyncedDirectoryState { get } */
     get directoryState(): GSSyncedDirectoryState;
     readonly $type: {

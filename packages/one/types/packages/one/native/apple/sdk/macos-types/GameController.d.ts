@@ -334,7 +334,7 @@ export declare class GCController extends SDKHandle {
      * class func startWirelessControllerDiscovery() async
      * @availability macOS 10.9+
      */
-    static startWirelessControllerDiscovery(completionHandler?: ((() => void)) | null): void;
+    static startWirelessControllerDiscovery(): Promise<void>;
     /**
      * class func stopWirelessControllerDiscovery()
      * @availability macOS 10.9+

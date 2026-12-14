@@ -9,7 +9,7 @@ export declare class ATTrackingManager extends SDKHandle {
      * class func requestTrackingAuthorization() async -> ATTrackingManager.AuthorizationStatus
      * @availability iOS 14.0+
      */
-    static requestTrackingAuthorization(completion: ((arg0: ATTrackingManager_AuthorizationStatus) => void)): void;
+    static requestTrackingAuthorization(): Promise<ATTrackingManager_AuthorizationStatus>;
     /**
      * class var trackingAuthorizationStatus: ATTrackingManager.AuthorizationStatus { get }
      * @availability iOS 14.0+

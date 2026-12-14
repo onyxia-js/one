@@ -793,7 +793,7 @@ export declare class MLModel extends SDKHandle {
      * class func load(asset: MLModelAsset, configuration: MLModelConfiguration) async throws -> MLModel
      * @availability iOS 16.0+
      */
-    static loadConfigurationCompletionHandler(asset: MLModelAsset, configuration: MLModelConfiguration, handler: ((arg0: (MLModel) | null, arg1: (NativeError) | null) => void)): void;
+    static loadAssetConfiguration(asset: MLModelAsset, configuration: MLModelConfiguration): Promise<MLModel>;
     /**
      * convenience init(contentsOf url: URL, configuration: MLModelConfiguration) throws
      * @availability iOS 12.0+
@@ -929,7 +929,7 @@ export declare class MLModelAsset extends SDKHandle {
      */
     static initUrl(compiledModelURL: string): MLModelAsset;
     /**
-     * var functionNames: [String] { get async throws }
+     * func functionNames(completionHandler handler: @escaping @Sendable ([String]?, (any Error)?) -> Void)
      * @availability iOS 18.0+
      */
     functionNames(handler: ((arg0: (Array<string>) | null, arg1: (NativeError) | null) => void)): void;
@@ -937,9 +937,9 @@ export declare class MLModelAsset extends SDKHandle {
      * func modelDescription(of functionName: String) async throws -> MLModelDescription
      * @availability iOS 18.0+
      */
-    modelDescriptionOfFunctionNamedCompletionHandler(functionName: string, handler: $SDK19): void;
+    modelDescriptionOf(functionName: string): Promise<MLModelDescription>;
     /**
-     * var modelDescription: MLModelDescription { get async throws }
+     * func modelDescription(completionHandler handler: @escaping @Sendable (MLModelDescription?, (any Error)?) -> Void)
      * @availability iOS 18.0+
      */
     modelDescriptionCompletionHandler(handler: $SDK19): void;

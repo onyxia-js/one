@@ -24,7 +24,7 @@ export declare class SNAudioFileAnalyzer extends SDKHandle {
      * func analyze() async -> Bool
      * @availability iOS 13.0+
      */
-    analyzeCompletionHandler(completionHandler: ((arg0: boolean) => void)): void;
+    analyzeAsync(): Promise<boolean>;
     /**
      * func cancelAnalysis()
      * @availability iOS 13.0+

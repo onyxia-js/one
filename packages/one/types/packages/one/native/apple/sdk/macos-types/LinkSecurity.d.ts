@@ -24,7 +24,7 @@ export declare class LSLinkSecurityManager extends SDKHandle {
      * func isFlaggedURL(_ url: URL) async -> Bool
      * @availability macOS 27.0+
      */
-    checkIsFlaggedURL(url: string, completion: ((arg0: boolean) => void)): void;
+    isFlaggedURL(url: string): Promise<boolean>;
     /** init() */
     static init(): LSLinkSecurityManager;
     /**

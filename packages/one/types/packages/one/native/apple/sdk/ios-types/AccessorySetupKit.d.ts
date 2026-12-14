@@ -4,7 +4,6 @@ import type { CBUUID as _CoreBluetooth_CBUUID } from "../dist/ios-types/CoreBlue
 import type { DispatchQueue as _Dispatch_DispatchQueue } from "../dist/ios-types/Dispatch.js";
 import type { NSString_CompareOptions as _Foundation_NSString_CompareOptions } from "../dist/ios-types/Foundation.js";
 import type { UIImage as _UIKit_UIImage } from "../dist/ios-types/UIKit.js";
-type $SDK1 = ((arg0: (NativeError) | null) => void);
 type $SDK4 = (ASPickerDisplaySettings) | null;
 type $SDK6 = (_CoreBluetooth_CBUUID) | null;
 type $SDK7 = (ASPropertyCompareString) | null;
@@ -148,17 +147,17 @@ export declare class ASAccessorySession extends SDKHandle {
      * func failAuthorization(for accessory: ASAccessory) async throws
      * @availability iOS 18.0+
      */
-    failAuthorization(accessory: ASAccessory, completionHandler: $SDK1): void;
+    failAuthorization(accessory: ASAccessory): Promise<void>;
     /**
      * func finishAuthorization(for accessory: ASAccessory, settings: ASAccessorySettings) async throws
      * @availability iOS 18.0+
      */
-    finishAuthorization(accessory: ASAccessory, settings: ASAccessorySettings, completionHandler: $SDK1): void;
+    finishAuthorization(accessory: ASAccessory, settings: ASAccessorySettings): Promise<void>;
     /**
      * func finishPickerDiscovery() async throws
      * @availability iOS 26.1+
      */
-    finishPickerDiscovery(completionHandler: $SDK1): void;
+    finishPickerDiscovery(): Promise<void>;
     /** init() */
     static init(): ASAccessorySession;
     /**
@@ -170,32 +169,32 @@ export declare class ASAccessorySession extends SDKHandle {
      * func removeAccessory(_ accessory: ASAccessory) async throws
      * @availability iOS 18.0+
      */
-    removeAccessory(accessory: ASAccessory, completionHandler: $SDK1): void;
+    removeAccessory(accessory: ASAccessory): Promise<void>;
     /**
      * func renameAccessory(_ accessory: ASAccessory, options renameOptions: ASAccessory.RenameOptions = []) async throws
      * @availability iOS 18.0+
      */
-    renameAccessory(accessory: ASAccessory, renameOptions: ASAccessory_RenameOptions, completionHandler: $SDK1): void;
+    renameAccessory(accessory: ASAccessory, renameOptions?: ASAccessory_RenameOptions): Promise<void>;
     /**
      * func showPicker(for displayItems: [ASPickerDisplayItem]) async throws
      * @availability iOS 18.0+
      */
-    showPickerForCompletionHandler(displayItems: Array<ASPickerDisplayItem>, completionHandler: $SDK1): void;
+    showPickerFor(displayItems: Array<ASPickerDisplayItem>): Promise<void>;
     /**
      * func showPicker() async throws
      * @availability iOS 18.0+
      */
-    showPickerCompletionHandler(completionHandler: $SDK1): void;
+    showPicker(): Promise<void>;
     /**
      * func updateAuthorization(for accessory: ASAccessory, descriptor: ASDiscoveryDescriptor) async throws
      * @availability iOS 26.0+
      */
-    updateAuthorization(accessory: ASAccessory, descriptor: ASDiscoveryDescriptor, completionHandler: $SDK1): void;
+    updateAuthorization(accessory: ASAccessory, descriptor: ASDiscoveryDescriptor): Promise<void>;
     /**
      * func updatePicker(showing displayItems: [ASDiscoveredDisplayItem]) async throws
      * @availability iOS 26.1+
      */
-    updatePicker(displayItems: Array<ASDiscoveredDisplayItem>, completionHandler: $SDK1): void;
+    updatePicker(displayItems: Array<ASDiscoveredDisplayItem>): Promise<void>;
     /**
      * var accessories: [ASAccessory] { get }
      * @availability iOS 18.0+

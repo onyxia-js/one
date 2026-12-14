@@ -2,7 +2,6 @@
 import { SDKHandle, type NativeError } from "../../../../src/platform/sdk/index.js";
 import type { CGImage as _CoreGraphics_CGImage } from "./CoreGraphics.js";
 import type { Progress as _Foundation_Progress } from "./Foundation.js";
-type $SDK1 = ((arg0: (SCSensitivityAnalysis) | null, arg1: (NativeError) | null) => void);
 /**
  * class SCSensitivityAnalysis
  * @availability macOS 14.0+
@@ -72,12 +71,12 @@ export declare class SCSensitivityAnalyzer extends SDKHandle {
      * func analyzeImage(_ image: CGImage) async throws -> SCSensitivityAnalysis
      * @availability macOS 14.0+
      */
-    analyzeImageCompletionHandler(image: _CoreGraphics_CGImage, completionHandler: $SDK1): void;
+    analyzeImage(image: _CoreGraphics_CGImage): Promise<SCSensitivityAnalysis>;
     /**
      * func analyzeImage(at fileURL: URL) async throws -> SCSensitivityAnalysis
      * @availability macOS 14.0+
      */
-    analyzeImageAtCompletionHandler(fileURL: string, completionHandler: $SDK1): void;
+    analyzeImageAt(fileURL: string): Promise<SCSensitivityAnalysis>;
     /**
      * init()
      * @availability macOS 14.0+

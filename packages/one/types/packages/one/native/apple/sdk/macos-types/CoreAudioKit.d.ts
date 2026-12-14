@@ -10,7 +10,7 @@ export declare class AUAudioUnit extends SDKHandle {
      * func requestViewController() async -> NSViewController?
      * @availability macOS 10.12+
      */
-    requestViewController(completionHandler: ((arg0: (_AppKit_NSViewController) | null) => void)): void;
+    requestViewController(): Promise<$SDK4>;
     /**
      * func select(_ viewConfiguration: AUAudioUnitViewConfiguration)
      * @availability macOS 10.13+

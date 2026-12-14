@@ -4,7 +4,7 @@ This app is built with One: React, HTML and CSS in one set of files that runs on
 
 ## Read the docs in this project
 
-One's documentation is in `.one/docs/`. Start with `.one/docs/README.md`. `one mcp` gives a coding agent the same docs with search, plus `one check` and `one verify`. One 3 is not One 2, Vite, Metro or React Native, so look an API up before you use it.
+One's documentation is in `.one/docs/`. Start with `.one/docs/README.md`. `one mcp` gives a coding agent the same docs with search, plus `one check`, `one verify` and `one capture`. One 3 is not One 2, Vite, Metro or React Native, so look an API up before you use it.
 
 ## Write HTML and CSS
 
@@ -23,10 +23,20 @@ One's documentation is in `.one/docs/`. Start with `.one/docs/README.md`. `one m
 - Drive continuous motion with `useValue` from `one/values` and the `motion` prop, and drags with `useGesture` from `one/gestures`. Neither re-renders React.
 - Move heavy work off the UI thread by starting a top-level `export async function` with `'use background'`.
 
+## Make native apps look native
+
+When the app should look like a Mac, iPhone or Android app, use the platform's own components for its chrome and controls, and keep HTML and CSS for the content. `.one/docs/native-components.md` lists them.
+
+- macOS: windows and the menu bar in `routes/_desktop.ts` and `routes/_commands.ts`, the router's `Split` for a sidebar and `Stack.Toolbar` with `placement="left"` or `"right"` for the window toolbar, and `macOS.Button`, `macOS.Toggle`, `macOS.SegmentedControl`, `macOS.PopUpButton` and `macOS.Image` from `one/macos` in `*.macos.tsx` files.
+- iOS: SwiftUI controls from `one/ios` (`iOS.List`, `iOS.Toggle`, `iOS.Picker`, `iOS.NavigationStack`) in `*.ios.tsx` files.
+- Android: Compose controls from `one/android` in `*.android.tsx` files.
+- `Menu`, `Dialog`, `Sheet` and `Popover` from `one/ui` already present natively on every platform.
+
 ## Check every change
 
 1. `one check` reports JSX, CSS, import and type errors for every platform. Fix all of them before you run or build.
 2. `one test` runs the `*.one.test.ts` files, written with `import { expect, open, test } from 'one/test'`. Use `one test --grep <pattern>` (or `-g`) to run cases whose names match a regular expression.
 3. `one verify` builds the production web app, runs the tests, and audits every static page and one path per dynamic route in light and dark.
+4. `one capture <path>` saves a PNG of a route so you can look at what you changed. Add `--target ios` with `--app` and `--device` for an iOS simulator.
 
 `one dev` runs the app with hot reload. `one build --target ios-simulator` builds a native app; the other targets are in `.one/docs/one-build.md`.

@@ -69,7 +69,6 @@ type $SDK82 = NativeMap<FileAttributeKey, unknown>;
 type $SDK83 = (Array<URLResourceKey>) | null;
 type $SDK84 = (NativeMap<FileAttributeKey, unknown>) | null;
 type $SDK85 = (FileManager_DirectoryEnumerator) | null;
-type $SDK86 = ((arg0: (NSFileVersion) | null, arg1: (NativeError) | null) => void);
 type $SDK88 = ((arg0: (NativeError) | null) => void);
 type $SDK90 = ((SDKHandle) & (SDKHandle) & (SDKHandle)) | null;
 type $SDK94 = FloatingPointFormatStyle_Attributed<number>;
@@ -141,7 +140,6 @@ type $SDK228 = (((arg0: NSHashTable<unknown>, arg1: SDKHandle) => Promise<void>)
 type $SDK229 = ((arg0: number, arg1: NativeOut<boolean>) => void);
 type $SDK230 = ((arg0: SDKHandle, arg1: NativeOut<boolean>) => void);
 type $SDK231 = (NSScriptClassDescription) | null;
-type $SDK235 = (((arg0: (SDKHandle) | null, arg1: (NativeError) | null) => void)) | null;
 type $SDK245 = Array<NSLinguisticTagScheme>;
 type $SDK246 = ((arg0: (NSLinguisticTag) | null, arg1: SDKHandle, arg2: NativeOut<boolean>) => void);
 type $SDK247 = (NSLinguisticTag) | null;
@@ -156,7 +154,6 @@ type $SDK283 = (NativeMap<NSTextCheckingKey, string>) | null;
 type $SDK288 = NativeMap<URLResourceKey, unknown>;
 type $SDK289 = (Array<URLQueryItem>) | null;
 type $SDK291 = (Implements<NSURLDownloadDelegate> | SDKHandle) | null;
-type $SDK294 = (((arg0: (NativeError) | null) => void)) | null;
 type $SDK299 = (Array<NSUserNotificationAction>) | null;
 type $SDK302 = Array<NSUserNotification>;
 type $SDK303 = ((arg0: (NativeError) | null) => Promise<void>);
@@ -185,7 +182,6 @@ type $SDK381 = {
     "data": ArrayBuffer;
     "response": URLResponse;
 };
-type $SDK384 = ((arg0: (ArrayBuffer) | null) => void);
 type $SDK391 = [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
 type $SDK394 = NSMapTable<unknown, unknown>;
 /**
@@ -12196,7 +12192,7 @@ export declare class FileManager extends SDKHandle {
      * func fetchLatestRemoteVersionOfItem(at url: URL) async throws -> NSFileVersion
      * @availability macOS 26.0+
      */
-    fetchLatestRemoteVersionOfItem(url: string, completionHandler: $SDK86): void;
+    fetchLatestRemoteVersionOfItem(url: string): Promise<NSFileVersion>;
     /** func fileExists(atPath path: String) -> Bool */
     fileExistsAtPath(path: string): boolean;
     /** func fileExists(atPath path: String, isDirectory: UnsafeMutablePointer<ObjCBool>?) -> Bool */
@@ -12212,7 +12208,7 @@ export declare class FileManager extends SDKHandle {
      * func fileProviderServicesForItem(at url: URL) async throws -> [NSFileProviderServiceName : NSFileProviderService]
      * @availability macOS 10.13+
      */
-    getFileProviderServicesForItem(url: string, completionHandler: ((arg0: (NativeMap<NSFileProviderServiceName, NSFileProviderService>) | null, arg1: (NativeError) | null) => void)): void;
+    fileProviderServicesForItem(url: string): Promise<NativeMap<NSFileProviderServiceName, NSFileProviderService>>;
     /**
      * func getRelationship(_ outRelationship: UnsafeMutablePointer<FileManager.URLRelationship>, of directory: FileManager.SearchPathDirectory, in domainMask: FileManager.SearchPathDomainMask, toItemAt url: URL) throws
      * @availability macOS 10.10+
@@ -12272,7 +12268,7 @@ export declare class FileManager extends SDKHandle {
      * func pauseSyncForUbiquitousItem(at url: URL) async throws
      * @availability macOS 26.0+
      */
-    pauseSyncForUbiquitousItem(url: string, completionHandler: $SDK88): void;
+    pauseSyncForUbiquitousItem(url: string): Promise<void>;
     /**
      * func removeItem(atPath path: String) throws
      * @availability macOS 10.5+
@@ -12297,7 +12293,7 @@ export declare class FileManager extends SDKHandle {
      * func resumeSyncForUbiquitousItem(at url: URL, with behavior: NSFileManagerResumeSyncBehavior) async throws
      * @availability macOS 26.0+
      */
-    resumeSyncForUbiquitousItem(url: string, behavior: NSFileManagerResumeSyncBehavior, completionHandler: $SDK88): void;
+    resumeSyncForUbiquitousItem(url: string, behavior: NSFileManagerResumeSyncBehavior): Promise<void>;
     /**
      * func setAttributes(_ attributes: [FileAttributeKey : Any], ofItemAtPath path: String) throws
      * @availability macOS 10.5+
@@ -12336,12 +12332,12 @@ export declare class FileManager extends SDKHandle {
      * func unmountVolume(at url: URL, options mask: FileManager.UnmountOptions = []) async throws
      * @availability macOS 10.11+
      */
-    unmountVolume(url: string, mask: FileManager_UnmountOptions, completionHandler: $SDK88): void;
+    unmountVolume(url: string, mask?: FileManager_UnmountOptions): Promise<void>;
     /**
      * func uploadLocalVersionOfUbiquitousItem(at url: URL, withConflictResolutionPolicy conflictResolutionPolicy: NSFileManagerUploadLocalVersionConflictPolicy) async throws -> NSFileVersion
      * @availability macOS 26.0+
      */
-    uploadLocalVersionOfUbiquitousItem(url: string, conflictResolutionPolicy: NSFileManagerUploadLocalVersionConflictPolicy, completionHandler: $SDK86): void;
+    uploadLocalVersionOfUbiquitousItem(url: string, conflictResolutionPolicy: NSFileManagerUploadLocalVersionConflictPolicy): Promise<NSFileVersion>;
     /** var currentDirectoryPath: String { get } */
     get currentDirectoryPath(): string;
     /**
@@ -13643,7 +13639,7 @@ export declare class HTTPCookieStorage extends SDKHandle {
      * func cookies(for task: URLSessionTask) async -> [HTTPCookie]?
      * @availability macOS 10.10+
      */
-    getCookiesFor(task: URLSessionTask, completionHandler: ((arg0: (Array<HTTPCookie>) | null) => void)): void;
+    cookiesForAsync(task: URLSessionTask): Promise<(Array<HTTPCookie>) | null>;
     /** init() */
     static init(): HTTPCookieStorage;
     /**
@@ -25563,7 +25559,7 @@ export declare class NSExtensionContext extends SDKHandle {
      * func open(_ URL: URL) async -> Bool
      * @availability macOS 10.10+
      */
-    open(URL: string, completionHandler?: $SDK210): void;
+    open(URL: string): Promise<boolean>;
     /**
      * var inputItems: [Any] { get }
      * @availability macOS 10.10+
@@ -26108,7 +26104,7 @@ export declare class NSFileProviderService extends SDKHandle {
      * func fileProviderConnection() async throws -> NSXPCConnection
      * @availability macOS 10.13+
      */
-    getFileProviderConnection(completionHandler: ((arg0: (NSXPCConnection) | null, arg1: (NativeError) | null) => void)): void;
+    fileProviderConnection(): Promise<NSXPCConnection>;
     /** init() */
     static init(): NSFileProviderService;
     /**
@@ -26168,7 +26164,7 @@ export declare class NSFileVersion extends SDKHandle {
      * class func nonlocalVersionsOfItem(at url: URL) async throws -> [NSFileVersion]
      * @availability macOS 10.10+
      */
-    static getNonlocalVersionsOfItem(url: string, completionHandler: ((arg0: (Array<NSFileVersion>) | null, arg1: (NativeError) | null) => void)): void;
+    static nonlocalVersionsOfItem(url: string): Promise<Array<NSFileVersion>>;
     /**
      * class func otherVersionsOfItem(at url: URL) -> [NSFileVersion]?
      * @availability macOS 10.7+
@@ -26880,7 +26876,7 @@ export declare class NSItemProvider extends SDKHandle {
      * @availability macOS 10.10+
      * @deprecated macOS 27.0
      */
-    loadItem(typeIdentifier: string, options?: $SDK42, completionHandler?: $SDK235): void;
+    loadItem(typeIdentifier: string, options?: $SDK42): Promise<SDKHandle>;
     /**
      * func loadObject(ofClass aClass: any NSItemProviderReading.Type, completionHandler: @escaping @Sendable ((any NSItemProviderReading)?, (any Error)?) -> Void) -> Progress
      * @availability macOS 10.13+
@@ -26890,7 +26886,7 @@ export declare class NSItemProvider extends SDKHandle {
      * func loadPreviewImage(options: [AnyHashable : Any]! = [:]) async throws -> any NSSecureCoding
      * @availability macOS 10.10+
      */
-    loadPreviewImage(options?: $SDK42, completionHandler?: $SDK235): void;
+    loadPreviewImage(options?: $SDK42): Promise<SDKHandle>;
     /**
      * func registerItem(forTypeIdentifier typeIdentifier: String, loadHandler: @escaping NSItemProvider.LoadHandler)
      * @availability macOS 10.10+
@@ -33707,12 +33703,12 @@ export declare class NSUserActivity extends SDKHandle {
      * class func deleteAllSavedUserActivities() async
      * @availability macOS 10.15+
      */
-    static deleteAllSavedUserActivities(handler: (() => void)): void;
+    static deleteAllSavedUserActivities(): Promise<void>;
     /**
      * class func deleteSavedUserActivities(withPersistentIdentifiers persistentIdentifiers: [NSUserActivityPersistentIdentifier]) async
      * @availability macOS 10.15+
      */
-    static deleteSavedUserActivities(persistentIdentifiers: Array<string>, handler: (() => void)): void;
+    static deleteSavedUserActivities(persistentIdentifiers: Array<string>): Promise<void>;
     /**
      * func addUserInfoEntries(from otherDictionary: [AnyHashable : Any])
      * @availability macOS 10.10+
@@ -33727,7 +33723,7 @@ export declare class NSUserActivity extends SDKHandle {
      * func continuationStreams() async throws -> (InputStream, OutputStream)
      * @availability macOS 10.10+
      */
-    getContinuationStreams(completionHandler: ((arg0: (InputStream) | null, arg1: (OutputStream) | null, arg2: (NativeError) | null) => void)): void;
+    continuationStreams(): Promise<[InputStream, OutputStream]>;
     /**
      * convenience init()
      * @availability macOS 10.10+
@@ -33899,7 +33895,7 @@ export declare class NSUserScriptTask extends SDKHandle {
      * func execute() async throws
      * @availability macOS 10.8+
      */
-    execute(handler?: $SDK294): void;
+    execute(): Promise<void>;
     /**
      * init(url: URL) throws
      * @availability macOS 10.8+
@@ -33928,7 +33924,7 @@ export declare class NSUserAppleScriptTask extends NSUserAppleScriptTask_base {
      * func execute(withAppleEvent event: NSAppleEventDescriptor?) async throws -> NSAppleEventDescriptor
      * @availability macOS 10.8+
      */
-    execute(event?: $SDK178, handler?: (((arg0: (NSAppleEventDescriptor) | null, arg1: (NativeError) | null) => void)) | null): void;
+    execute(event?: $SDK178): Promise<NSAppleEventDescriptor>;
     /** init() */
     static init(): NSUserAppleScriptTask;
     readonly $type: {
@@ -33952,7 +33948,7 @@ export declare class NSUserAutomatorTask extends NSUserAutomatorTask_base {
      * func execute(withInput input: (any NSSecureCoding)?) async throws -> Any
      * @availability macOS 10.8+
      */
-    execute(input?: (SDKHandle) | null, handler?: (((arg0: (unknown) | null, arg1: (NativeError) | null) => void)) | null): void;
+    execute(input?: (SDKHandle) | null): Promise<unknown>;
     /** init() */
     static init(): NSUserAutomatorTask;
     /**
@@ -34302,7 +34298,7 @@ export declare class NSUserUnixTask extends NSUserUnixTask_base {
      * func execute(withArguments arguments: [String]?) async throws
      * @availability macOS 10.8+
      */
-    execute(arguments_?: (Array<string>) | null, handler?: $SDK294): void;
+    execute(arguments_?: (Array<string>) | null): Promise<void>;
     /** init() */
     static init(): NSUserUnixTask;
     /**
@@ -44360,7 +44356,7 @@ export declare class URLCache extends SDKHandle {
      * func cachedResponse(for dataTask: URLSessionDataTask) async -> CachedURLResponse?
      * @availability macOS 10.10+
      */
-    getCachedResponse(dataTask: URLSessionDataTask, completionHandler: ((arg0: (CachedURLResponse) | null) => void)): void;
+    cachedResponseFor(dataTask: URLSessionDataTask): Promise<$SDK356>;
     /**
      * init(memoryCapacity: Int, diskCapacity: Int, diskPath path: String?)
      * @availability macOS 10.2+
@@ -44726,12 +44722,12 @@ export declare class URLCredentialStorage extends SDKHandle {
      * func credentials(for protectionSpace: URLProtectionSpace, task: URLSessionTask) async -> [String : URLCredential]?
      * @availability macOS 10.10+
      */
-    getCredentials(protectionSpace: URLProtectionSpace, task: URLSessionTask, completionHandler: ((arg0: (Record<string, URLCredential>) | null) => void)): void;
+    credentialsForTask(protectionSpace: URLProtectionSpace, task: URLSessionTask): Promise<(Record<string, URLCredential>) | null>;
     /**
      * func defaultCredential(for space: URLProtectionSpace, task: URLSessionTask) async -> URLCredential?
      * @availability macOS 10.10+
      */
-    getDefaultCredential(space: URLProtectionSpace, task: URLSessionTask, completionHandler: ((arg0: (URLCredential) | null) => void)): void;
+    defaultCredentialForTask(space: URLProtectionSpace, task: URLSessionTask): Promise<(URLCredential) | null>;
     /** init() */
     static init(): URLCredentialStorage;
     /**
@@ -47260,14 +47256,14 @@ export declare class URLSession extends SDKHandle {
      * func flush() async
      * @availability macOS 10.9+
      */
-    flush(completionHandler: (() => void)): void;
+    flush(): Promise<void>;
     /**
-     * var allTasks: [URLSessionTask] { get async }
+     * func getAllTasks(completionHandler: @escaping @Sendable ([URLSessionTask]) -> Void)
      * @availability macOS 10.11+
      */
     getAllTasks(completionHandler: ((arg0: Array<URLSessionTask>) => void)): void;
     /**
-     * var tasks: ([URLSessionDataTask], [URLSessionUploadTask], [URLSessionDownloadTask]) { get async }
+     * func getTasksWithCompletionHandler(_ completionHandler: @escaping @Sendable ([URLSessionDataTask], [URLSessionUploadTask], [URLSessionDownloadTask]) -> Void)
      * @availability macOS 10.9+
      */
     getTasksWithCompletionHandler(completionHandler: ((arg0: Array<URLSessionDataTask>, arg1: Array<URLSessionUploadTask>, arg2: Array<URLSessionDownloadTask>) => void)): void;
@@ -47286,7 +47282,7 @@ export declare class URLSession extends SDKHandle {
      * func reset() async
      * @availability macOS 10.9+
      */
-    reset(completionHandler: (() => void)): void;
+    reset(): Promise<void>;
     /**
      * func streamTask(withHostName hostname: String, port: Int) -> URLSessionStreamTask
      * @availability macOS 10.11+
@@ -48180,7 +48176,7 @@ export interface URLSessionDownloadDelegate {
      */
     "urlSessionDownloadTaskDidResumeAtOffsetExpectedTotalBytes"?: (arg0: URLSession, arg1: URLSessionDownloadTask, arg2: number, arg3: number) => void;
 }
-declare const URLSessionDownloadTask_base: Omit<typeof URLSessionTask, "init" | "new" | "prototype"> & (new ($handle: SDKHandle['$handle']) => Omit<URLSessionTask, "cancel">);
+declare const URLSessionDownloadTask_base: Omit<typeof URLSessionTask, "init" | "new" | "prototype"> & (new ($handle: SDKHandle['$handle']) => URLSessionTask);
 /**
  * class URLSessionDownloadTask
  * @availability macOS 10.9+
@@ -48196,7 +48192,7 @@ export declare class URLSessionDownloadTask extends URLSessionDownloadTask_base 
      * func cancelByProducingResumeData() async -> Data?
      * @availability macOS 10.9+
      */
-    cancel(completionHandler: $SDK384): void;
+    cancelByProducingResumeData(): Promise<(ArrayBuffer) | null>;
     /**
      * init()
      * @availability macOS 10.9+
@@ -48332,7 +48328,7 @@ export declare class URLSessionStreamTask extends URLSessionStreamTask_base {
      * func readData(ofMinLength minBytes: Int, maxLength maxBytes: Int, timeout: TimeInterval) async throws -> (Data?, Bool)
      * @availability macOS 10.11+
      */
-    readData(minBytes: number, maxBytes: number, timeout: number, completionHandler: ((arg0: (ArrayBuffer) | null, arg1: boolean, arg2: (NativeError) | null) => void)): void;
+    readData(minBytes: number, maxBytes: number, timeout: number): Promise<[(ArrayBuffer) | null, boolean]>;
     /**
      * func startSecureConnection()
      * @availability macOS 10.11+
@@ -48348,7 +48344,7 @@ export declare class URLSessionStreamTask extends URLSessionStreamTask_base {
      * func write(_ data: Data, timeout: TimeInterval) async throws
      * @availability macOS 10.11+
      */
-    write(data: ArrayBuffer, timeout: number, completionHandler: $SDK88): void;
+    write(data: ArrayBuffer, timeout: number): Promise<void>;
     readonly $type: {
         "c:objc(cs)NSURLSessionStreamTask": true;
         "c:objc(cs)NSURLSessionTask": true;
@@ -48723,7 +48719,7 @@ export declare class URLSessionTaskTransactionMetrics extends SDKHandle {
         "secureConnectionStartDate": true;
     };
 }
-declare const URLSessionUploadTask_base: Omit<typeof URLSessionDataTask, "init" | "new" | "prototype"> & (new ($handle: SDKHandle['$handle']) => Omit<URLSessionDataTask, "cancel">);
+declare const URLSessionUploadTask_base: Omit<typeof URLSessionDataTask, "init" | "new" | "prototype"> & (new ($handle: SDKHandle['$handle']) => URLSessionDataTask);
 /**
  * class URLSessionUploadTask
  * @availability macOS 10.9+
@@ -48739,7 +48735,7 @@ export declare class URLSessionUploadTask extends URLSessionUploadTask_base {
      * func cancelByProducingResumeData() async -> Data?
      * @availability macOS 14.0+
      */
-    cancel(completionHandler: $SDK384): void;
+    cancelByProducingResumeData(): Promise<(ArrayBuffer) | null>;
     /**
      * init()
      * @availability macOS 10.9+

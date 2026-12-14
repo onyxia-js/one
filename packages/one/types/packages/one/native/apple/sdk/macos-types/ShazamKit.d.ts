@@ -270,7 +270,7 @@ export declare class SHMediaItem extends SDKHandle {
      * class func fetch(shazamID: String) async throws -> SHMediaItem
      * @availability macOS 12.0+
      */
-    static fetch(shazamID: string, completionHandler: ((arg0: (SHMediaItem) | null, arg1: (NativeError) | null) => void)): void;
+    static fetch(shazamID: string): Promise<SHMediaItem>;
     /**
      * subscript(key: SHMediaItemProperty) -> Any { get }
      * @availability macOS 12.0+
@@ -571,7 +571,7 @@ export declare class SHMediaLibrary extends SDKHandle {
      * @availability macOS 12.0+
      * @deprecated macOS 15.0
      */
-    add(mediaItems: Array<SHMediaItem>, completionHandler: ((arg0: (NativeError) | null) => void)): void;
+    add(mediaItems: Array<SHMediaItem>): Promise<void>;
     readonly $type: {
         "c:objc(cs)SHMediaLibrary": true;
         "c:objc(cs)NSObject": true;
@@ -788,7 +788,7 @@ export declare class SHSignatureGenerator extends SDKHandle {
      * class func signature(from asset: AVAsset) async throws -> SHSignature
      * @availability macOS 13.0+
      */
-    static generateSignature(asset: _AVFoundation_AVAsset, completionHandler: ((arg0: (SHSignature) | null, arg1: (NativeError) | null) => void)): void;
+    static signatureFrom(asset: _AVFoundation_AVAsset): Promise<SHSignature>;
     /**
      * func append(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime?) throws
      * @availability macOS 12.0+

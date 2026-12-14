@@ -305,7 +305,7 @@ export declare class GCController extends SDKHandle {
      * class func startWirelessControllerDiscovery() async
      * @availability iOS 7.0+
      */
-    static startWirelessControllerDiscovery(completionHandler?: ((() => void)) | null): void;
+    static startWirelessControllerDiscovery(): Promise<void>;
     /**
      * class func stopWirelessControllerDiscovery()
      * @availability iOS 7.0+
@@ -4588,7 +4588,7 @@ export declare class GCVirtualController extends SDKHandle {
      * func connect() async throws
      * @availability iOS 15.0+
      */
-    connect(reply?: (((arg0: (NativeError) | null) => void)) | null): void;
+    connect(): Promise<void>;
     /**
      * func disconnect()
      * @availability iOS 15.0+

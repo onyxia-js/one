@@ -82,7 +82,7 @@ export declare class SACrashDetectionManager extends SDKHandle {
      * func requestAuthorization() async throws -> SAAuthorizationStatus
      * @availability macOS 13.0+
      */
-    requestAuthorization(handler: ((arg0: SAAuthorizationStatus, arg1: (NativeError) | null) => void)): void;
+    requestAuthorization(): Promise<SAAuthorizationStatus>;
     /**
      * var authorizationStatus: SAAuthorizationStatus { get }
      * @availability macOS 13.0+
@@ -123,7 +123,7 @@ export declare class SAEmergencyResponseManager extends SDKHandle {
      * func dialVoiceCall(toPhoneNumber phoneNumber: String) async throws -> Bool
      * @availability macOS 13.0+
      */
-    dialVoiceCall(phoneNumber: string, handler: ((arg0: boolean, arg1: (NativeError) | null) => void)): void;
+    dialVoiceCall(phoneNumber: string): Promise<boolean>;
     /** init() */
     static init(): SAEmergencyResponseManager;
     /**

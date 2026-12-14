@@ -2,7 +2,6 @@
 import { SDKHandle, type Implements, type NativeMap, type NativeError } from "../../../../src/platform/sdk/index.js";
 import type { NSNumber as _Foundation_NSNumber, Locale as _Foundation_Locale } from "./Foundation.js";
 import type { SecKeyAlgorithm as _Security_SecKeyAlgorithm, SecCertificate as _Security_SecCertificate } from "./Security.js";
-type $SDK1 = ((arg0: boolean, arg1: (NativeError) | null) => void);
 type $SDK6 = {
     "sw": number;
     "response": ArrayBuffer;
@@ -242,7 +241,7 @@ export declare class TKSmartCard extends SDKHandle {
      * func beginSession() async throws -> Bool
      * @availability macOS 10.10+
      */
-    beginSession(reply: $SDK1): void;
+    beginSession(): Promise<boolean>;
     /**
      * func endSession()
      * @availability macOS 10.10+
@@ -254,7 +253,7 @@ export declare class TKSmartCard extends SDKHandle {
      * func transmit(_ request: Data) async throws -> Data
      * @availability macOS 10.10+
      */
-    transmit(request: ArrayBuffer, reply: ((arg0: (ArrayBuffer) | null, arg1: (NativeError) | null) => void)): void;
+    transmit(request: ArrayBuffer): Promise<ArrayBuffer>;
     /**
      * func userInteractionForSecurePINChange(_ PINFormat: TKSmartCardPINFormat, apdu APDU: Data, currentPINByteOffset: Int, newPINByteOffset: Int) -> TKSmartCardUserInteractionForSecurePINChange?
      * @availability macOS 10.11+
@@ -657,7 +656,7 @@ export declare class TKSmartCardSlotManager extends SDKHandle {
      * func getSlot(withName name: String) async -> TKSmartCardSlot?
      * @availability macOS 10.10+
      */
-    getSlot(name: string, reply: ((arg0: (TKSmartCardSlot) | null) => void)): void;
+    getSlot(name: string): Promise<(TKSmartCardSlot) | null>;
     /** init() */
     static init(): TKSmartCardSlotManager;
     /**
@@ -873,7 +872,7 @@ export declare class TKSmartCardUserInteraction extends SDKHandle {
      * func run() async throws -> Bool
      * @availability macOS 10.11+
      */
-    run(reply: $SDK1): void;
+    run(): Promise<boolean>;
     /**
      * weak var delegate: (any TKSmartCardUserInteractionDelegate)? { get set }
      * @availability macOS 10.11+

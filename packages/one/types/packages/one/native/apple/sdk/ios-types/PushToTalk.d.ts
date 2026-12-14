@@ -2,7 +2,6 @@
 import { SDKHandle, type NativeError } from "../../../../src/platform/sdk/index.js";
 import type { AVAudioSession as _AVFAudio_AVAudioSession } from "../dist/ios-types/AVFAudio.js";
 import type { UIImage as _UIKit_UIImage } from "../dist/ios-types/UIKit.js";
-type $SDK1 = (((arg0: (NativeError) | null) => void)) | null;
 /**
  * class PTChannelDescriptor
  * @availability iOS 16.0+
@@ -141,7 +140,7 @@ export declare class PTChannelManager extends SDKHandle {
      * class func channelManager(delegate: any PTChannelManagerDelegate, restorationDelegate: any PTChannelRestorationDelegate) async throws -> PTChannelManager
      * @availability iOS 16.0+
      */
-    static channelManager(delegate: SDKHandle, restorationDelegate: SDKHandle, completionHandler: ((arg0: (PTChannelManager) | null, arg1: (NativeError) | null) => void)): void;
+    static channelManager(delegate: SDKHandle, restorationDelegate: SDKHandle): Promise<PTChannelManager>;
     /**
      * func leaveChannel(channelUUID: UUID)
      * @availability iOS 16.0+
@@ -161,27 +160,27 @@ export declare class PTChannelManager extends SDKHandle {
      * func setAccessoryButtonEventsEnabled(_ enabled: Bool, channelUUID: UUID) async throws
      * @availability iOS 17.0+
      */
-    setAccessoryButtonEventsEnabled(enabled: boolean, channelUUID: string, completionHandler?: $SDK1): void;
+    setAccessoryButtonEventsEnabled(enabled: boolean, channelUUID: string): Promise<void>;
     /**
      * func setActiveRemoteParticipant(_ participant: PTParticipant?, channelUUID: UUID) async throws
      * @availability iOS 16.0+
      */
-    setActiveRemoteParticipant(participant: (PTParticipant) | null, channelUUID: string, completionHandler?: $SDK1): void;
+    setActiveRemoteParticipant(participant: (PTParticipant) | null, channelUUID: string): Promise<void>;
     /**
      * func setChannelDescriptor(_ channelDescriptor: PTChannelDescriptor, channelUUID: UUID) async throws
      * @availability iOS 16.0+
      */
-    setChannelDescriptor(channelDescriptor: PTChannelDescriptor, channelUUID: string, completionHandler?: $SDK1): void;
+    setChannelDescriptor(channelDescriptor: PTChannelDescriptor, channelUUID: string): Promise<void>;
     /**
      * func setServiceStatus(_ status: PTServiceStatus, channelUUID: UUID) async throws
      * @availability iOS 16.0+
      */
-    setServiceStatus(status: PTServiceStatus, channelUUID: string, completionHandler?: $SDK1): void;
+    setServiceStatus(status: PTServiceStatus, channelUUID: string): Promise<void>;
     /**
      * func setTransmissionMode(_ transmissionMode: PTTransmissionMode, channelUUID: UUID) async throws
      * @availability iOS 16.0+
      */
-    setTransmissionMode(transmissionMode: PTTransmissionMode, channelUUID: string, completionHandler?: $SDK1): void;
+    setTransmissionMode(transmissionMode: PTTransmissionMode, channelUUID: string): Promise<void>;
     /**
      * func stopTransmitting(channelUUID: UUID)
      * @availability iOS 16.0+

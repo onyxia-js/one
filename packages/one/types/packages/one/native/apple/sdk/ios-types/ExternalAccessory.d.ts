@@ -117,7 +117,7 @@ export declare class EAAccessoryManager extends SDKHandle {
      * func showBluetoothAccessoryPicker(withNameFilter predicate: NSPredicate?) async throws
      * @availability iOS 6.0+
      */
-    showBluetoothAccessoryPicker(predicate?: $SDK1, completion?: (((arg0: (NativeError) | null) => void)) | null): void;
+    showBluetoothAccessoryPicker(predicate?: $SDK1): Promise<void>;
     /**
      * func unregisterForLocalNotifications()
      * @availability iOS 3.0+

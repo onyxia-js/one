@@ -1213,7 +1213,7 @@ export declare class NFCNDEFReaderSession extends NFCReaderSession {
      * func connect(to tag: any NFCNDEFTag) async throws
      * @availability iOS 13.0+
      */
-    connect(tag: SDKHandle, completionHandler: $SDK13): void;
+    connect(tag: SDKHandle): Promise<void>;
     /**
      * init(delegate: any NFCNDEFReaderSessionDelegate, queue: dispatch_queue_t?, invalidateAfterFirstRead: Bool)
      * @availability iOS 11.0+

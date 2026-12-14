@@ -1142,7 +1142,7 @@ export declare class PHAssetResourceManager extends SDKHandle {
      * func writeData(for resource: PHAssetResource, toFile fileURL: URL, options: PHAssetResourceRequestOptions?) async throws
      * @availability macOS 10.15+
      */
-    writeData(resource: PHAssetResource, fileURL: string, options: $SDK15, completionHandler: $SDK17): void;
+    writeData(resource: PHAssetResource, fileURL: string, options?: $SDK15): Promise<void>;
     /**
      * func exportedAssetID(for resource: PHAssetResource) async throws -> CKAsset.ExportedAssetID
      * @availability macOS 27.0+
@@ -2397,12 +2397,12 @@ export declare class PHLivePhotoEditingContext extends SDKHandle {
      * func livePhotoForPlayback(targetSize: CGSize, options: [String : Any]? = nil) async throws -> PHLivePhoto
      * @availability macOS 10.12+
      */
-    prepareLivePhotoForPlayback(targetSize: $SDK29, options: $SDK52, handler: ((arg0: (PHLivePhoto) | null, arg1: (NativeError) | null) => void)): void;
+    livePhotoForPlayback(targetSize: $SDK29, options?: $SDK52): Promise<PHLivePhoto>;
     /**
      * func saveLivePhoto(to output: PHContentEditingOutput, options: [String : Any]? = nil) async throws
      * @availability macOS 10.12+
      */
-    saveLivePhoto(output: PHContentEditingOutput, options: $SDK52, handler: ((arg0: boolean, arg1: (NativeError) | null) => void)): void;
+    saveLivePhoto(output: PHContentEditingOutput, options?: $SDK52): Promise<void>;
     /**
      * var audioVolume: Float { get set }
      * @availability macOS 10.12+
@@ -2756,7 +2756,7 @@ export declare class PHPhotoLibrary extends SDKHandle {
      * class func requestAuthorization(for accessLevel: PHAccessLevel) async -> PHAuthorizationStatus
      * @availability macOS 11.0+
      */
-    static requestAuthorizationForHandler(accessLevel: PHAccessLevel, handler: $SDK59): void;
+    static requestAuthorizationFor(accessLevel: PHAccessLevel): Promise<PHAuthorizationStatus>;
     /**
      * class func shared() -> PHPhotoLibrary
      * @availability macOS 10.13+
@@ -2795,7 +2795,7 @@ export declare class PHPhotoLibrary extends SDKHandle {
      * func performChanges(_ changeBlock: @escaping () -> Void) async throws
      * @availability macOS 10.13+
      */
-    performChanges(changeBlock: (() => void), completionHandler?: (((arg0: boolean, arg1: (NativeError) | null) => void)) | null): void;
+    performChanges(changeBlock: (() => void)): Promise<void>;
     /**
      * func performChangesAndWait(_ changeBlock: @escaping () -> Void) throws
      * @availability macOS 10.13+

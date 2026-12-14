@@ -11,9 +11,7 @@ type $SDK8 = ((arg0: number, arg1: SDKHandle, arg2: (SDKHandle) | null) => Promi
 type $SDK9 = ((arg0: (SDKHandle) | null) => unknown);
 type $SDK19 = ((arg0: SDKHandle) => unknown);
 type $SDK20 = (Array<AVAudioSessionChannelDescription>) | null;
-type $SDK22 = (((arg0: AVAudioPlayerNodeCompletionCallbackType) => void)) | null;
 type $SDK25 = (_Foundation_NSError) | null;
-type $SDK28 = ((arg0: boolean, arg1: (NativeError) | null) => void);
 type $SDK29 = (AVAudioSessionDataSourceDescription) | null;
 type $SDK30 = (AVAudioSessionPortDescription) | null;
 type $SDK34 = (Array<AVAudioSessionDataSourceDescription>) | null;
@@ -136,12 +134,12 @@ export declare class AVAudioApplication extends SDKHandle {
      * class func requestMicrophoneInjectionPermission() async -> AVAudioApplication.MicrophoneInjectionPermission
      * @availability iOS 18.2+
      */
-    static requestMicrophoneInjectionPermission(response: ((arg0: AVAudioApplication_MicrophoneInjectionPermission) => void)): void;
+    static requestMicrophoneInjectionPermission(): Promise<AVAudioApplication_MicrophoneInjectionPermission>;
     /**
      * class func requestRecordPermission() async -> Bool
      * @availability iOS 17.0+
      */
-    static requestRecordPermission(response: ((arg0: boolean) => void)): void;
+    static requestRecordPermission(): Promise<boolean>;
     /**
      * class var shared: AVAudioApplication { get }
      * @availability iOS 17.0+
@@ -1959,42 +1957,42 @@ export declare class AVAudioPlayerNode extends AVAudioPlayerNode_base {
      * func scheduleBuffer(_ buffer: AVAudioPCMBuffer, at when: AVAudioTime?, options: AVAudioPlayerNodeBufferOptions = [], completionCallbackType callbackType: AVAudioPlayerNodeCompletionCallbackType) async -> AVAudioPlayerNodeCompletionCallbackType
      * @availability iOS 11.0+
      */
-    scheduleBufferAtOptionsCompletionCallbackTypeCompletionHandler(buffer: AVAudioPCMBuffer, when: (AVAudioTime) | null, options: AVAudioPlayerNodeBufferOptions, callbackType: AVAudioPlayerNodeCompletionCallbackType, completionHandler?: $SDK22): void;
+    scheduleBufferAtOptionsCompletionCallbackType(buffer: AVAudioPCMBuffer, when: (AVAudioTime) | null, options: AVAudioPlayerNodeBufferOptions, callbackType: AVAudioPlayerNodeCompletionCallbackType): Promise<AVAudioPlayerNodeCompletionCallbackType>;
     /**
      * func scheduleBuffer(_ buffer: AVAudioPCMBuffer, at when: AVAudioTime?, options: AVAudioPlayerNodeBufferOptions = []) async
      * @availability iOS 8.0+
      */
-    scheduleBufferAtOptionsCompletionHandler(buffer: AVAudioPCMBuffer, when?: (AVAudioTime) | null, options?: AVAudioPlayerNodeBufferOptions, completionHandler?: ((() => void)) | null): void;
+    scheduleBufferAtOptions(buffer: AVAudioPCMBuffer, when?: (AVAudioTime) | null, options?: AVAudioPlayerNodeBufferOptions): Promise<void>;
     /**
      * func scheduleBuffer(_ buffer: AVAudioPCMBuffer, completionCallbackType callbackType: AVAudioPlayerNodeCompletionCallbackType) async -> AVAudioPlayerNodeCompletionCallbackType
      * @availability iOS 11.0+
      */
-    scheduleBufferCompletionCallbackTypeCompletionHandler(buffer: AVAudioPCMBuffer, callbackType: AVAudioPlayerNodeCompletionCallbackType, completionHandler?: $SDK22): void;
+    scheduleBufferCompletionCallbackType(buffer: AVAudioPCMBuffer, callbackType: AVAudioPlayerNodeCompletionCallbackType): Promise<AVAudioPlayerNodeCompletionCallbackType>;
     /**
      * func scheduleBuffer(_ buffer: AVAudioPCMBuffer) async
      * @availability iOS 8.0+
      */
-    scheduleBufferCompletionHandler(buffer: AVAudioPCMBuffer, completionHandler?: ((() => void)) | null): void;
+    scheduleBuffer(buffer: AVAudioPCMBuffer): Promise<void>;
     /**
      * func scheduleFile(_ file: AVAudioFile, at when: AVAudioTime?, completionCallbackType callbackType: AVAudioPlayerNodeCompletionCallbackType) async -> AVAudioPlayerNodeCompletionCallbackType
      * @availability iOS 11.0+
      */
-    scheduleFileAtCompletionCallbackTypeCompletionHandler(file: AVAudioFile, when: (AVAudioTime) | null, callbackType: AVAudioPlayerNodeCompletionCallbackType, completionHandler?: $SDK22): void;
+    scheduleFileAtCompletionCallbackType(file: AVAudioFile, when: (AVAudioTime) | null, callbackType: AVAudioPlayerNodeCompletionCallbackType): Promise<AVAudioPlayerNodeCompletionCallbackType>;
     /**
      * func scheduleFile(_ file: AVAudioFile, at when: AVAudioTime?) async
      * @availability iOS 8.0+
      */
-    scheduleFileAtCompletionHandler(file: AVAudioFile, when?: (AVAudioTime) | null, completionHandler?: ((() => void)) | null): void;
+    scheduleFileAt(file: AVAudioFile, when?: (AVAudioTime) | null): Promise<void>;
     /**
      * func scheduleSegment(_ file: AVAudioFile, startingFrame startFrame: AVAudioFramePosition, frameCount numberFrames: AVAudioFrameCount, at when: AVAudioTime?, completionCallbackType callbackType: AVAudioPlayerNodeCompletionCallbackType) async -> AVAudioPlayerNodeCompletionCallbackType
      * @availability iOS 11.0+
      */
-    scheduleSegmentStartingFrameFrameCountAtCompletionCallbackTypeCompletionHandler(file: AVAudioFile, startFrame: number, numberFrames: number, when: (AVAudioTime) | null, callbackType: AVAudioPlayerNodeCompletionCallbackType, completionHandler?: $SDK22): void;
+    scheduleSegmentStartingFrameFrameCountAtCompletionCallbackType(file: AVAudioFile, startFrame: number, numberFrames: number, when: (AVAudioTime) | null, callbackType: AVAudioPlayerNodeCompletionCallbackType): Promise<AVAudioPlayerNodeCompletionCallbackType>;
     /**
      * func scheduleSegment(_ file: AVAudioFile, startingFrame startFrame: AVAudioFramePosition, frameCount numberFrames: AVAudioFrameCount, at when: AVAudioTime?) async
      * @availability iOS 8.0+
      */
-    scheduleSegmentStartingFrameFrameCountAtCompletionHandler(file: AVAudioFile, startFrame: number, numberFrames: number, when?: (AVAudioTime) | null, completionHandler?: ((() => void)) | null): void;
+    scheduleSegmentStartingFrameFrameCountAt(file: AVAudioFile, startFrame: number, numberFrames: number, when?: (AVAudioTime) | null): Promise<void>;
     /**
      * func stop()
      * @availability iOS 8.0+
@@ -2609,12 +2607,12 @@ export declare class AVAudioSession extends SDKHandle {
      * func activate(options: AVAudioSessionActivationOptions = []) async throws -> Bool
      * @availability iOS 27.0+
      */
-    activate(options: AVAudioSessionActivationOptions, handler: $SDK28): void;
+    activate(options?: AVAudioSessionActivationOptions): Promise<boolean>;
     /**
      * func deactivate(options: AVAudioSessionDeactivationOptions = []) async throws -> Bool
      * @availability iOS 27.0+
      */
-    deactivate(options: AVAudioSessionDeactivationOptions, handler: $SDK28): void;
+    deactivate(options?: AVAudioSessionDeactivationOptions): Promise<boolean>;
     /** init() */
     static init(): AVAudioSession;
     /**
@@ -4161,7 +4159,7 @@ export declare class AVAudioUnit extends AVAudioUnit_base {
      * class func instantiate(with audioComponentDescription: AudioComponentDescription, options: AudioComponentInstantiationOptions = []) async throws -> AVAudioUnit
      * @availability iOS 9.0+
      */
-    static instantiate(audioComponentDescription: _AudioToolbox_AudioComponentDescription, options: _AudioToolbox_AudioComponentInstantiationOptions, completionHandler: ((arg0: (AVAudioUnit) | null, arg1: (NativeError) | null) => void)): void;
+    static instantiate(audioComponentDescription: _AudioToolbox_AudioComponentDescription, options?: _AudioToolbox_AudioComponentInstantiationOptions): Promise<AVAudioUnit>;
     /** init() */
     static init(): AVAudioUnit;
     /**
@@ -5453,7 +5451,7 @@ export declare class AVMIDIPlayer extends SDKHandle {
      * func play() async
      * @availability iOS 8.0+
      */
-    play(completionHandler?: ((() => void)) | null): void;
+    play(): Promise<void>;
     /**
      * func prepareToPlay()
      * @availability iOS 8.0+
@@ -6252,7 +6250,7 @@ export declare class AVSpeechSynthesizer extends SDKHandle {
      * class func requestPersonalVoiceAuthorization() async -> AVSpeechSynthesizer.PersonalVoiceAuthorizationStatus
      * @availability iOS 17.0+
      */
-    static requestPersonalVoiceAuthorization(handler: ((arg0: AVSpeechSynthesizer_PersonalVoiceAuthorizationStatus) => void)): void;
+    static requestPersonalVoiceAuthorization(): Promise<AVSpeechSynthesizer_PersonalVoiceAuthorizationStatus>;
     /**
      * class var personalVoiceAuthorizationStatus: AVSpeechSynthesizer.PersonalVoiceAuthorizationStatus { get }
      * @availability iOS 17.0+

@@ -144,7 +144,7 @@ export declare class VTFrameProcessor extends SDKHandle {
      * func process(parameters: any VTFrameProcessorParameters) async throws -> any VTFrameProcessorParameters
      * @availability iOS 26.0+
      */
-    processParametersCompletionHandler(parameters: SDKHandle, completionHandler: ((arg0: SDKHandle, arg1: (NativeError) | null) => void)): void;
+    processParametersAsync(parameters: SDKHandle): Promise<SDKHandle>;
     /**
      * func startSession(configuration: any VTFrameProcessorConfiguration) throws
      * @availability iOS 26.0+

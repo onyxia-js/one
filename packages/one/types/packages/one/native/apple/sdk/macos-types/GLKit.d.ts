@@ -10,7 +10,6 @@ type $SDK0 = (Array<GLKEffectPropertyTexture>) | null;
 type $SDK2 = (Record<string, _Foundation_NSNumber>) | null;
 type $SDK3 = (_Foundation_Bundle) | null;
 type $SDK4 = (_Dispatch_DispatchQueue) | null;
-type $SDK5 = ((arg0: (GLKTextureInfo) | null, arg1: (NativeError) | null) => void);
 /**
  * class GLKBaseEffect
  * @availability macOS 10.8+
@@ -1038,19 +1037,19 @@ export declare class GLKTextureLoader extends SDKHandle {
      * @availability macOS 10.8+
      * @deprecated macOS 10.14
      */
-    cubeMapWithContentsOfFileOptionsQueueCompletionHandler(path: string, options: $SDK2, queue: $SDK4, block: $SDK5): void;
+    cubeMapWithContentsOfFileOptionsQueue(path: string, options?: $SDK2, queue?: $SDK4): Promise<GLKTextureInfo>;
     /**
      * func cubeMap(withContentsOfFiles paths: [Any], options: [String : NSNumber]? = nil, queue: dispatch_queue_t?) async throws -> GLKTextureInfo
      * @availability macOS 10.8+
      * @deprecated macOS 10.14
      */
-    cubeMapWithContentsOfFilesOptionsQueueCompletionHandler(paths: Array<unknown>, options: $SDK2, queue: $SDK4, block: $SDK5): void;
+    cubeMapWithContentsOfFilesOptionsQueue(paths: Array<unknown>, options?: $SDK2, queue?: $SDK4): Promise<GLKTextureInfo>;
     /**
      * func cubeMap(withContentsOf url: URL, options: [String : NSNumber]? = nil, queue: dispatch_queue_t?) async throws -> GLKTextureInfo
      * @availability macOS 10.8+
      * @deprecated macOS 10.14
      */
-    cubeMapWithContentsOfOptionsQueueCompletionHandler(url: string, options: $SDK2, queue: $SDK4, block: $SDK5): void;
+    cubeMapWithContentsOfOptionsQueue(url: string, options?: $SDK2, queue?: $SDK4): Promise<GLKTextureInfo>;
     /**
      * init(share context: NSOpenGLContext)
      * @availability macOS 10.8+
@@ -1062,31 +1061,31 @@ export declare class GLKTextureLoader extends SDKHandle {
      * @availability macOS 10.8+
      * @deprecated macOS 10.14
      */
-    textureWithOptionsQueueCompletionHandler(cgImage: _CoreGraphics_CGImage, options: $SDK2, queue: $SDK4, block: $SDK5): void;
+    textureWithOptionsQueue(cgImage: _CoreGraphics_CGImage, options?: $SDK2, queue?: $SDK4): Promise<GLKTextureInfo>;
     /**
      * func texture(withContentsOf data: Data, options: [String : NSNumber]? = nil, queue: dispatch_queue_t?) async throws -> GLKTextureInfo
      * @availability macOS 10.8+
      * @deprecated macOS 10.14
      */
-    textureWithContentsOfOptionsQueueCompletionHandler(data: ArrayBuffer, options: $SDK2, queue: $SDK4, block: $SDK5): void;
+    textureWithContentsOfOptionsQueue(data: ArrayBuffer, options?: $SDK2, queue?: $SDK4): Promise<GLKTextureInfo>;
     /**
      * func texture(withContentsOfFile path: String, options: [String : NSNumber]? = nil, queue: dispatch_queue_t?) async throws -> GLKTextureInfo
      * @availability macOS 10.8+
      * @deprecated macOS 10.14
      */
-    textureWithContentsOfFileOptionsQueueCompletionHandler(path: string, options: $SDK2, queue: $SDK4, block: $SDK5): void;
+    textureWithContentsOfFileOptionsQueue(path: string, options?: $SDK2, queue?: $SDK4): Promise<GLKTextureInfo>;
     /**
      * func texture(withContentsOf url: URL, options: [String : NSNumber]? = nil, queue: dispatch_queue_t?) async throws -> GLKTextureInfo
      * @availability macOS 10.8+
      * @deprecated macOS 10.14
      */
-    textureWithContentsOfOptionsQueueCompletionHandler85308(url: string, options: $SDK2, queue: $SDK4, block: $SDK5): void;
+    textureWithContentsOfOptionsQueueAsync(url: string, options?: $SDK2, queue?: $SDK4): Promise<GLKTextureInfo>;
     /**
      * func texture(withName name: String, scaleFactor: CGFloat, bundle: Bundle?, options: [String : NSNumber]? = nil, queue: dispatch_queue_t?) async throws -> GLKTextureInfo
      * @availability macOS 10.8+
      * @deprecated macOS 10.14
      */
-    textureWithNameScaleFactorBundleOptionsQueueCompletionHandler(name: string, scaleFactor: number, bundle: $SDK3, options: $SDK2, queue: $SDK4, block: $SDK5): void;
+    textureWithNameScaleFactorBundleOptionsQueue(name: string, scaleFactor: number, bundle?: $SDK3, options?: $SDK2, queue?: $SDK4): Promise<GLKTextureInfo>;
     readonly $type: {
         "c:objc(cs)GLKTextureLoader": true;
         "c:objc(cs)NSObject": true;

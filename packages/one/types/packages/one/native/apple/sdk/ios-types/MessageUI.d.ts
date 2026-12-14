@@ -104,7 +104,7 @@ export declare class MFMailComposeViewController extends SDKHandle {
      * func insertCollaborationItemProvider(_ itemProvider: NSItemProvider) async -> Bool
      * @availability iOS 18.4+
      */
-    insertCollaborationItemProvider(itemProvider: _Foundation_NSItemProvider, completionHandler: ((arg0: boolean) => void)): Promise<void>;
+    insertCollaborationItemProvider(itemProvider: _Foundation_NSItemProvider): Promise<boolean>;
     /**
      * func setBccRecipients(_ bccRecipients: [String]?)
      * @availability iOS 3.0+

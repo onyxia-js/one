@@ -307,7 +307,7 @@ export declare class ILMessageFilterExtensionContext extends SDKHandle {
      * func deferQueryRequestToNetwork() async throws -> ILNetworkResponse
      * @availability iOS 11.0+
      */
-    deferQueryRequestToNetwork(completion: ((arg0: (ILNetworkResponse) | null, arg1: (NativeError) | null) => void)): void;
+    deferQueryRequestToNetwork(): Promise<ILNetworkResponse>;
     /** init() */
     static init(): ILMessageFilterExtensionContext;
     readonly $type: {

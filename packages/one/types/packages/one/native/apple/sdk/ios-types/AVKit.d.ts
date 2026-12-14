@@ -28,7 +28,7 @@ export declare class AVAudioSession extends SDKHandle {
      * func prepareRouteSelectionForPlayback() async -> (Bool, AVAudioSession.RouteSelection)
      * @availability iOS 13.0+
      */
-    prepareRouteSelectionForPlayback(completionHandler: ((arg0: boolean, arg1: AVAudioSession_RouteSelection) => void)): void;
+    prepareRouteSelectionForPlayback(): Promise<[boolean, AVAudioSession_RouteSelection]>;
     readonly $type: {
         "c:objc(cs)AVAudioSession": true;
         "c:objc(cs)NSObject": true;

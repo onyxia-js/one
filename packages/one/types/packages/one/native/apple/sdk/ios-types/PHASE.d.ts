@@ -12,9 +12,6 @@ type $SDK11 = (_AVFAudio_AVAudioTime) | null;
 type $SDK13 = Record<string, PHASEGroupPresetSetting>;
 type $SDK15 = (PHASENumberMetaParameter) | null;
 type $SDK16 = ((arg0: NativeOut<boolean>, arg1: SDKHandle, arg2: number, arg3: SDKHandle) => Promise<number>);
-type $SDK17 = ((arg0: PHASEPushStreamCompletionCallbackCondition) => void);
-type $SDK20 = (((arg0: PHASESoundEvent_SeekHandlerReason) => void)) | null;
-type $SDK21 = (((arg0: PHASESoundEvent_StartHandlerReason) => void)) | null;
 type $SDK25 = (PHASEDistanceModelParameters) | null;
 type $SDK26 = (PHASEDirectivityModelParameters) | null;
 /**
@@ -186,7 +183,7 @@ export declare class PHASEAssetRegistry extends SDKHandle {
      * func unregisterAsset(identifier: String) async -> Bool
      * @availability iOS 15.0+
      */
-    unregisterAsset(identifier: string, handler?: (((arg0: boolean) => void)) | null): void;
+    unregisterAsset(identifier: string): Promise<boolean>;
     /**
      * var globalMetaParameters: [String : PHASEMetaParameter] { get }
      * @availability iOS 15.0+
@@ -1791,12 +1788,12 @@ export declare class PHASEPushStreamNode extends PHASEPushStreamNode_base {
      * func scheduleBuffer(buffer: AVAudioPCMBuffer, time when: AVAudioTime?, options: PHASEPushStreamBufferOptions = [], completionCallbackType: PHASEPushStreamCompletionCallbackCondition) async -> PHASEPushStreamCompletionCallbackCondition
      * @availability iOS 15.0+
      */
-    scheduleBufferBufferTimeOptionsCompletionCallbackTypeCompletionHandler(buffer: _AVFAudio_AVAudioPCMBuffer, when: $SDK11, options: PHASEPushStreamBufferOptions, completionCallbackType: PHASEPushStreamCompletionCallbackCondition, completionHandler: $SDK17): void;
+    scheduleBufferBufferTimeOptionsCompletionCallbackType(buffer: _AVFAudio_AVAudioPCMBuffer, when: $SDK11, options: PHASEPushStreamBufferOptions, completionCallbackType: PHASEPushStreamCompletionCallbackCondition): Promise<PHASEPushStreamCompletionCallbackCondition>;
     /**
      * func scheduleBuffer(buffer: AVAudioPCMBuffer, completionCallbackType: PHASEPushStreamCompletionCallbackCondition) async -> PHASEPushStreamCompletionCallbackCondition
      * @availability iOS 15.0+
      */
-    scheduleBufferBufferCompletionCallbackTypeCompletionHandler(buffer: _AVFAudio_AVAudioPCMBuffer, completionCallbackType: PHASEPushStreamCompletionCallbackCondition, completionHandler: $SDK17): void;
+    scheduleBufferBufferCompletionCallbackType(buffer: _AVFAudio_AVAudioPCMBuffer, completionCallbackType: PHASEPushStreamCompletionCallbackCondition): Promise<PHASEPushStreamCompletionCallbackCondition>;
     /**
      * var format: AVAudioFormat { get }
      * @availability iOS 15.0+
@@ -2077,7 +2074,7 @@ export declare class PHASESoundEvent extends SDKHandle {
      * func prepare() async -> PHASESoundEvent.PrepareHandlerReason
      * @availability iOS 15.0+
      */
-    prepare(handler?: (((arg0: PHASESoundEvent_PrepareHandlerReason) => void)) | null): void;
+    prepare(): Promise<PHASESoundEvent_PrepareHandlerReason>;
     /**
      * func resume()
      * @availability iOS 15.0+
@@ -2092,22 +2089,22 @@ export declare class PHASESoundEvent extends SDKHandle {
      * func seek(to time: Double) async -> PHASESoundEvent.SeekHandlerReason
      * @availability iOS 15.0+
      */
-    seekToCompletion(time: number, handler?: $SDK20): void;
+    seekTo(time: number): Promise<PHASESoundEvent_SeekHandlerReason>;
     /**
      * func seek(to time: Double, resumeAt engineTime: AVAudioTime) async -> PHASESoundEvent.SeekHandlerReason
      * @availability iOS 26.0+
      */
-    seekToResumeAtCompletion(time: number, engineTime: _AVFAudio_AVAudioTime, handler?: $SDK20): void;
+    seekToResumeAt(time: number, engineTime: _AVFAudio_AVAudioTime): Promise<PHASESoundEvent_SeekHandlerReason>;
     /**
      * func start(at when: AVAudioTime?) async -> PHASESoundEvent.StartHandlerReason
      * @availability iOS 26.0+
      */
-    startAtCompletion(when?: $SDK11, handler?: $SDK21): void;
+    startAt(when?: $SDK11): Promise<PHASESoundEvent_StartHandlerReason>;
     /**
      * func start() async -> PHASESoundEvent.StartHandlerReason
      * @availability iOS 15.0+
      */
-    startCompletion(handler?: $SDK21): void;
+    start(): Promise<PHASESoundEvent_StartHandlerReason>;
     /**
      * func stopAndInvalidate()
      * @availability iOS 15.0+

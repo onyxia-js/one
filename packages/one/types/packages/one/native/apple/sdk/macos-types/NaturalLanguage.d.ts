@@ -43,7 +43,7 @@ export declare class NLContextualEmbedding extends SDKHandle {
      * func requestAssets() async throws -> NLContextualEmbedding.AssetsResult
      * @availability macOS 14.0+
      */
-    requestAssets(completionHandler: ((arg0: NLContextualEmbedding_AssetsResult, arg1: (NativeError) | null) => void)): void;
+    requestAssets(): Promise<NLContextualEmbedding_AssetsResult>;
     /**
      * func unload()
      * @availability macOS 14.0+
@@ -1111,7 +1111,7 @@ export declare class NLTagger extends SDKHandle {
      * class func requestAssets(for language: NLLanguage, tagScheme: NLTagScheme) async throws -> NLTagger.AssetsResult
      * @availability macOS 10.15+
      */
-    static requestAssets(language: NLLanguage, tagScheme: NLTagScheme, completionHandler: ((arg0: NLTagger_AssetsResult, arg1: (NativeError) | null) => void)): void;
+    static requestAssets(language: NLLanguage, tagScheme: NLTagScheme): Promise<NLTagger_AssetsResult>;
     /**
      * func gazetteers(for tagScheme: NLTagScheme) -> [NLGazetteer]
      * @availability macOS 10.15+

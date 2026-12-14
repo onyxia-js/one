@@ -109,7 +109,7 @@ export declare class SKNode extends SDKHandle {
     /** func run(_ action: SKAction) */
     run(action: SKAction): Promise<void>;
     /** func run(_ action: SKAction) async */
-    runCompletion(action: SKAction, block: (() => void)): Promise<void>;
+    runAsync(action: SKAction): Promise<void>;
     /** func run(_ action: SKAction, withKey key: String) */
     runWithKey(action: SKAction, key: string): Promise<void>;
     /** func setScale(_ scale: CGFloat) */
@@ -1945,7 +1945,7 @@ export declare class SKLightNode extends SKLightNode_base {
 /** class SKTexture */
 export declare class SKTexture extends SDKHandle {
     /** class func preload(_ textures: [SKTexture]) async */
-    static preloadWithCompletionHandler(textures: Array<SKTexture>, completionHandler: (() => void)): void;
+    static preload(textures: Array<SKTexture>): Promise<void>;
     /**
      * convenience init(noiseWithSmoothness smoothness: CGFloat, size: CGSize, grayscale: Bool)
      * @availability macOS 10.10+
@@ -1976,7 +1976,7 @@ export declare class SKTexture extends SDKHandle {
      */
     cgImage(): _CoreGraphics_CGImage;
     /** func preload() async */
-    preloadCompletionHandler(completionHandler: (() => void)): void;
+    preloadAsync(): Promise<void>;
     /** func size() -> CGSize */
     size(): $SDK7;
     /** func applying(_ filter: CIFilter) -> Self */
@@ -2029,7 +2029,7 @@ export declare class SKMutableTexture extends SKTexture {
      * func modifyPixelData() async -> (UnsafeMutableRawPointer?, Int)
      * @availability macOS 10.10+
      */
-    modifyPixelData(block: ((arg0: (SDKHandle) | null, arg1: number) => void)): void;
+    modifyPixelData(): Promise<[(SDKHandle) | null, number]>;
     readonly $type: {
         "c:objc(cs)SKMutableTexture": true;
         "c:objc(cs)SKTexture": true;
@@ -3354,14 +3354,14 @@ export declare class SKTextureAtlas extends SDKHandle {
      */
     static initDictionary(properties: Record<string, unknown>): SKTextureAtlas;
     /** class func preloadTextureAtlases(_ textureAtlases: [SKTextureAtlas]) async */
-    static preloadTextureAtlases(textureAtlases: Array<SKTextureAtlas>, completionHandler: (() => void)): void;
+    static preloadTextureAtlases(textureAtlases: Array<SKTextureAtlas>): Promise<void>;
     /**
      * class func preloadTextureAtlasesNamed(_ atlasNames: [String]) async throws -> [SKTextureAtlas]
      * @availability macOS 10.11+
      */
-    static preloadTextureAtlasesNamed(atlasNames: Array<string>, completionHandler: ((arg0: (NativeError) | null, arg1: Array<SKTextureAtlas>) => void)): void;
+    static preloadTextureAtlasesNamed(atlasNames: Array<string>): Promise<Array<SKTextureAtlas>>;
     /** func preload() async */
-    preload(completionHandler: (() => void)): void;
+    preload(): Promise<void>;
     /** func textureNamed(_ name: String) -> SKTexture */
     textureNamed(name: string): SKTexture;
     /** var textureNames: [String] { get } */

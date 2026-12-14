@@ -19,7 +19,6 @@ type $SDK8 = {
     width: number;
     height: number;
 };
-type $SDK14 = (((arg0: (NativeError) | null) => void)) | null;
 type $SDK16 = (Array<MPMediaPredicate>) | null;
 type $SDK17 = (Array<MPMediaQuerySection>) | null;
 type $SDK26 = Array<MPMusicPlayerPlayParameters>;
@@ -990,12 +989,12 @@ export declare class MPMediaLibrary extends SDKHandle {
      * class func requestAuthorization() async -> MPMediaLibraryAuthorizationStatus
      * @availability iOS 9.3+
      */
-    static requestAuthorization(completionHandler: ((arg0: MPMediaLibraryAuthorizationStatus) => void)): void;
+    static requestAuthorization(): Promise<MPMediaLibraryAuthorizationStatus>;
     /**
      * func addItem(withProductID productID: String) async throws -> [MPMediaEntity]
      * @availability iOS 9.3+
      */
-    addItem(productID: string, completionHandler?: (((arg0: Array<MPMediaEntity>, arg1: (NativeError) | null) => void)) | null): void;
+    addItem(productID: string): Promise<Array<MPMediaEntity>>;
     /**
      * func beginGeneratingLibraryChangeNotifications()
      * @availability iOS 3.0+
@@ -1010,7 +1009,7 @@ export declare class MPMediaLibrary extends SDKHandle {
      * func getPlaylist(with uuid: UUID, creationMetadata: MPMediaPlaylistCreationMetadata?) async throws -> MPMediaPlaylist
      * @availability iOS 9.3+
      */
-    getPlaylist(uuid: string, creationMetadata: (MPMediaPlaylistCreationMetadata) | null, completionHandler: ((arg0: (MPMediaPlaylist) | null, arg1: (NativeError) | null) => void)): void;
+    getPlaylist(uuid: string, creationMetadata?: (MPMediaPlaylistCreationMetadata) | null): Promise<MPMediaPlaylist>;
     /** init() */
     static init(): MPMediaLibrary;
     /**
@@ -1162,12 +1161,12 @@ export declare class MPMediaPlaylist extends MPMediaPlaylist_base {
      * func addItem(withProductID productID: String) async throws
      * @availability iOS 9.3+
      */
-    addItem(productID: string, completionHandler?: $SDK14): void;
+    addItem(productID: string): Promise<void>;
     /**
      * func add(_ mediaItems: [MPMediaItem]) async throws
      * @availability iOS 9.3+
      */
-    add(mediaItems: Array<MPMediaItem>, completionHandler?: $SDK14): void;
+    add(mediaItems: Array<MPMediaItem>): Promise<void>;
     /** init() */
     static init(): MPMediaPlaylist;
     /**
@@ -2285,7 +2284,7 @@ export declare class MPMusicPlayerController extends SDKHandle {
      * func prepareToPlay() async throws
      * @availability iOS 10.1+
      */
-    prepareToPlay(completionHandler: ((arg0: (NativeError) | null) => void)): void;
+    prepareToPlay(): Promise<void>;
     /**
      * func prepend(_ descriptor: MPMusicPlayerQueueDescriptor)
      * @availability iOS 10.3+
@@ -2375,7 +2374,7 @@ export declare class MPMusicPlayerApplicationController extends MPMusicPlayerCon
      * func perform(queueTransaction: @escaping (MPMusicPlayerControllerMutableQueue) -> Void) async throws -> MPMusicPlayerControllerQueue
      * @availability iOS 10.3+
      */
-    perform(queueTransaction: ((arg0: MPMusicPlayerControllerMutableQueue) => void), completionHandler: ((arg0: MPMusicPlayerControllerQueue, arg1: (NativeError) | null) => void)): void;
+    perform(queueTransaction: ((arg0: MPMusicPlayerControllerMutableQueue) => void)): Promise<MPMusicPlayerControllerQueue>;
     readonly $type: {
         "c:objc(cs)MPMusicPlayerApplicationController": true;
         "c:objc(cs)MPMusicPlayerController": true;
@@ -2802,7 +2801,7 @@ export declare class MPNowPlayingSession extends SDKHandle {
      * func becomeActiveIfPossible() async -> Bool
      * @availability iOS 16.0+
      */
-    becomeActiveIfPossible(completion?: (((arg0: boolean) => void)) | null): void;
+    becomeActiveIfPossible(): Promise<boolean>;
     /**
      * init(players: [AVPlayer])
      * @availability iOS 16.0+

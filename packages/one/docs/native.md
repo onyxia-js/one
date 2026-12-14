@@ -48,6 +48,8 @@ For a view that runs only on iOS or Android, place the code in the matching plat
 
 Use a `.macos.tsx` file to import generated Apple frameworks. AppKit calls that require the main actor return promises. Configure the native view during setup, then pass its handle to `macOS.AppKitView`. One lays out the view using `style`. AppKit manages its contents and interaction.
 
+Generated members keep Swift's base names. When several Swift declarations share a base name, the generated name appends the argument labels, so `init(frame:configuration:)` becomes `WKWebView.initFrameConfiguration(frame, configuration)`. Search the generated declarations in `.one/types/packages/one/native/apple/sdk/<platform>-types/<Framework>.d.ts`, whose comments show the Swift declarations, for the Swift name you know. Check `one/ui`, `one/macos` and `one/ios` for a ready-made component before building a view from SDK calls.
+
 ```tsx GlassView.macos.tsx
 import { macOS } from 'one/macos'
 import { NSGlassEffectView } from 'one/macos/AppKit'
@@ -188,7 +190,7 @@ export async function showExportReady() {
 
 ## Camera, photos, and files
 
-Use `One.ImagePicker` and `One.DocumentPicker`. Call `One.ImagePicker.launchLibrary()` for media and `One.DocumentPicker.getDocument()` for files. Canceled pickers resolve to `{ canceled: true, assets: null }`. Successful native picks return cached file URLs.
+Use `One.ImagePicker` and `One.DocumentPicker`. Call `One.ImagePicker.launchLibrary()` for media and `One.DocumentPicker.getDocument()` for files, or `One.DocumentPicker.getDirectory()` for a folder on macOS. Canceled pickers resolve to `{ canceled: true, assets: null }`. Successful native picks return cached file URLs.
 
 Set `native.app.imagePicker.camera` to the camera usage description before calling `requestCameraPermissions()` and `launchCamera()`.
 

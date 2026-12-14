@@ -1981,7 +1981,7 @@ export declare class NSCoreDataCoreSpotlightDelegate extends SDKHandle {
      * func deleteSpotlightIndex() async throws
      * @availability macOS 11.0+
      */
-    deleteSpotlightIndex(completionHandler: ((arg0: (NativeError) | null) => void)): void;
+    deleteSpotlightIndex(): Promise<void>;
     /**
      * func domainIdentifier() -> String
      * @availability macOS 10.13+

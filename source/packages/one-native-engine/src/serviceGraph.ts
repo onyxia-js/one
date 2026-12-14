@@ -54,9 +54,7 @@ const componentHostTables = new Set([
     ),
   ),
 ])
-const skinSoundPlayer = fileURLToPath(
-  new URL('../../one-v3/src/skin/skinSoundPlayer.ios.ts', import.meta.url),
-)
+const skinSoundPlayer = resolve(oneV3SourceRoot, 'skin/skinSoundPlayer.ios.ts')
 
 export function oneServices(
   platform = onePlatformSourceRoot,
@@ -81,6 +79,20 @@ export function importsNativePackage(repo: string, inputs: string[], name: strin
 }
 
 const packageRoot = /^(.*\/node_modules\/(?:@[^/]+\/)?[^/@][^/]*)\//
+
+// installed packages that declare one.androidModules and whose JavaScript the app reaches
+export function discoverAndroidModulePackages(inputs: readonly string[]) {
+  const roots = new Set(inputs.flatMap((input) => packageRoot.exec(input)?.[1] ?? []))
+  return [...roots]
+    .filter(
+      (root) =>
+        existsSync(join(root, 'package.json')) &&
+        JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).one
+          ?.androidModules !== undefined,
+    )
+    .map((root) => realpathSync(root))
+    .sort()
+}
 
 // installed packages with a nitro.json whose JavaScript the app reaches and that
 // autolink a hybrid object on the platform; each compiles from its published source
@@ -242,8 +254,7 @@ export function discoverOneServices(
   installed?: readonly string[],
   useSourceSelection = false,
 ) {
-  const source = new URL('../../one-v3/src/', import.meta.url)
-  const namespace = fileURLToPath(new URL('platform/namespace.ios.ts', source))
+  const namespace = resolve(oneV3SourceRoot, 'platform/namespace.ios.ts')
   if (
     inputs.includes(namespace) ||
     (!useSourceSelection && inputs.some(nativePackageInput(repo, 'one')))
@@ -305,7 +316,7 @@ export function discoverOneServices(
     ['platform/updates/index.native.ts', 'OneUpdates'],
     ['platform/updates/index.plain.ios.ts', 'OneUpdates'],
   ].flatMap(([file, service]) =>
-    inputs.includes(fileURLToPath(new URL(file, source))) ? [service] : [],
+    inputs.includes(resolve(oneV3SourceRoot, file)) ? [service] : [],
   )
 }
 

@@ -945,7 +945,7 @@ export declare class CNContactStore extends SDKHandle {
      * func requestAccess(for entityType: CNEntityType) async throws -> Bool
      * @availability macOS 10.11+
      */
-    requestAccess(entityType: CNEntityType, completionHandler: ((arg0: boolean, arg1: (NativeError) | null) => void)): void;
+    requestAccess(entityType: CNEntityType): Promise<boolean>;
     /**
      * func unifiedContact(withIdentifier identifier: String, keysToFetch keys: [any CNKeyDescriptor]) throws -> CNContact
      * @availability macOS 10.11+

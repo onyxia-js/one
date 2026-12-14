@@ -4,7 +4,6 @@ import type { AVAudioSession as _AVFAudio_AVAudioSession } from "../dist/ios-typ
 import type { NSString as _Foundation_NSString } from "../dist/ios-types/Foundation.js";
 type $SDK0 = Array<CHHapticDynamicParameter>;
 type $SDK1 = ((arg0: (NativeError) | null) => Promise<void>);
-type $SDK4 = (((arg0: (NativeError) | null) => void)) | null;
 type $SDK5 = ((arg0: CHHapticEngine_StoppedReason) => Promise<void>);
 type $SDK8 = Array<CHHapticEventParameter>;
 type $SDK9 = Array<CHHapticParameterCurve_ControlPoint>;
@@ -234,12 +233,12 @@ export declare class CHHapticEngine extends SDKHandle {
      * func start() async throws
      * @availability iOS 13.0+
      */
-    startCompletionHandler(completionHandler?: $SDK4): void;
+    startAsync(): Promise<void>;
     /**
      * func stop() async throws
      * @availability iOS 13.0+
      */
-    stop(completionHandler?: $SDK4): void;
+    stop(): Promise<void>;
     /**
      * func unregisterAudioResource(_ resourceID: CHHapticAudioResourceID) throws
      * @availability iOS 13.0+

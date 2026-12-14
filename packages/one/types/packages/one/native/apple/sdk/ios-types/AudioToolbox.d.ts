@@ -81,7 +81,7 @@ export declare class AUAudioUnit extends SDKHandle {
      * class func instantiate(with componentDescription: AudioComponentDescription, options: AudioComponentInstantiationOptions = []) async throws -> AUAudioUnit
      * @availability iOS 9.0+
      */
-    static instantiate(componentDescription: AudioComponentDescription, options: AudioComponentInstantiationOptions, completionHandler: ((arg0: (AUAudioUnit) | null, arg1: (NativeError) | null) => void)): void;
+    static instantiate(componentDescription: AudioComponentDescription, options?: AudioComponentInstantiationOptions): Promise<AUAudioUnit>;
     /** class func registerSubclass(_ cls: AnyClass, as componentDescription: AudioComponentDescription, name: String, version: UInt32) */
     static registerSubclass(cls: string, componentDescription: AudioComponentDescription, name: string, version: number): void;
     /**

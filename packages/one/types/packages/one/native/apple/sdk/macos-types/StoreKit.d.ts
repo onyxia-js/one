@@ -18,11 +18,9 @@ type $SDK19 = (Product_SubscriptionInfo_BillingPlanType) | null;
 type $SDK21 = (_Foundation_Locale_Currency) | null;
 type $SDK22 = (Transaction_OfferType) | null;
 type $SDK27 = ((arg0: (ArrayBuffer) | null, arg1: number, arg2: (ArrayBuffer) | null, arg3: number, arg4: (NativeError) | null) => void);
-type $SDK29 = ((arg0: (string) | null, arg1: (NativeError) | null) => void);
 type $SDK30 = (SKPaymentDiscount) | null;
 type $SDK31 = Implements<SKPaymentTransactionObserver> | SDKHandle;
 type $SDK33 = Array<SKPaymentTransaction>;
-type $SDK43 = (((arg0: (NativeError) | null) => void)) | null;
 type $SDK44 = (Record<string, unknown>) | null;
 type $SDK54 = (Product_SubscriptionPeriod) | null;
 /**
@@ -2182,6 +2180,12 @@ export declare const SKCloudServiceCapability: {
  */
 export declare class SKCloudServiceController extends SDKHandle {
     /**
+     * func requestCapabilities() async throws -> SKCloudServiceCapability
+     * @availability macOS 11.0+
+     * @deprecated macOS 15.0
+     */
+    requestCapabilities(): Promise<SKCloudServiceCapability>;
+    /**
      * class func authorizationStatus() -> SKCloudServiceAuthorizationStatus
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
@@ -2192,7 +2196,7 @@ export declare class SKCloudServiceController extends SDKHandle {
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
      */
-    static requestAuthorization(completionHandler: ((arg0: SKCloudServiceAuthorizationStatus) => void)): void;
+    static requestAuthorization(): Promise<SKCloudServiceAuthorizationStatus>;
     /** init() */
     static init(): SKCloudServiceController;
     /**
@@ -2200,19 +2204,19 @@ export declare class SKCloudServiceController extends SDKHandle {
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
      */
-    requestStorefrontCountryCode(completionHandler: $SDK29): void;
+    requestStorefrontCountryCode(): Promise<string>;
     /**
      * func requestStorefrontIdentifier() async throws -> String
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
      */
-    requestStorefrontIdentifier(completionHandler: $SDK29): void;
+    requestStorefrontIdentifier(): Promise<string>;
     /**
      * func requestUserToken(forDeveloperToken developerToken: String) async throws -> String
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
      */
-    requestUserToken(developerToken: string, completionHandler: $SDK29): void;
+    requestUserToken(developerToken: string): Promise<string>;
     readonly $type: {
         "c:objc(cs)SKCloudServiceController": true;
         "c:objc(cs)NSObject": true;
@@ -3258,13 +3262,13 @@ export declare class SKProductStorePromotionController extends SDKHandle {
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
      */
-    fetchStorePromotionOrder(completionHandler?: (((arg0: Array<SKProduct>, arg1: (NativeError) | null) => void)) | null): void;
+    promotionOrder(): Promise<Array<SKProduct>>;
     /**
      * func promotionVisibility(for product: SKProduct) async throws -> SKProductStorePromotionVisibility
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
      */
-    fetchStorePromotionVisibility(product: SKProduct, completionHandler?: (((arg0: SKProductStorePromotionVisibility, arg1: (NativeError) | null) => void)) | null): void;
+    promotionVisibility(product: SKProduct): Promise<SKProductStorePromotionVisibility>;
     /** init() */
     static init(): SKProductStorePromotionController;
     /**
@@ -3272,13 +3276,13 @@ export declare class SKProductStorePromotionController extends SDKHandle {
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
      */
-    updateStorePromotionOrderCompletionHandler(promotionOrder: Array<SKProduct>, completionHandler?: $SDK43): void;
+    updatePromotionOrder(promotionOrder: Array<SKProduct>): Promise<void>;
     /**
      * func update(promotionVisibility: SKProductStorePromotionVisibility, for product: SKProduct) async throws
      * @availability macOS 11.0+
      * @deprecated macOS 15.0
      */
-    updateStorePromotionVisibilityForCompletionHandler(promotionVisibility: SKProductStorePromotionVisibility, product: SKProduct, completionHandler?: $SDK43): void;
+    updatePromotionVisibilityFor(promotionVisibility: SKProductStorePromotionVisibility, product: SKProduct): Promise<void>;
     readonly $type: {
         "c:objc(cs)SKProductStorePromotionController": true;
         "c:objc(cs)NSObject": true;
@@ -3415,7 +3419,7 @@ export declare class SKStoreProductViewController extends SDKHandle {
      * func loadProduct(withParameters parameters: [String : Any]) async throws -> Bool
      * @availability macOS 11.0+
      */
-    loadProduct(parameters: Record<string, unknown>, block?: (((arg0: boolean, arg1: (NativeError) | null) => void)) | null): Promise<void>;
+    loadProduct(parameters: Record<string, unknown>): Promise<boolean>;
     /**
      * weak var delegate: (any SKStoreProductViewControllerDelegate)? { get set }
      * @availability macOS 11.0+

@@ -29,7 +29,7 @@ export declare class INImage extends SDKHandle {
      * func fetchUIImage() async -> UIImage?
      * @availability iOS 11.0+
      */
-    fetchUIImage(completion: ((arg0: (_UIKit_UIImage) | null) => void)): void;
+    fetchUIImage(): Promise<(_UIKit_UIImage) | null>;
     readonly $type: {
         "c:objc(cs)INImage": true;
         "c:objc(cs)NSObject": true;

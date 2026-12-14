@@ -13,6 +13,13 @@ import { writePlist } from '../../../one-v3/src/build/ios/iosAppShell'
 import { ensureMacAppStoreProfile } from '../../../one-v3/src/build/ios/iosProvisioning'
 import { notarizeMacDmg } from './notarize'
 
+export function codesign(args: string[]) {
+  const keychain = process.env.SIGNING_KEYCHAIN
+  const scope = keychain && !args.includes('-') ? ['--keychain', keychain] : []
+  // runner-toolchain-platform: darwin
+  execFileSync('codesign', [...scope, ...args], { stdio: 'inherit' })
+}
+
 // a Developer ID release updates through Sparkle; a Mac App Store release
 // updates through the store and carries no feed
 export type MacRelease = {
@@ -28,6 +35,7 @@ export function macReleaseOptions(
   updateFeed: string | undefined,
   store: boolean,
   desktopChannel?: string,
+  helper = false,
 ): MacRelease | undefined {
   if (!version && !buildNumber && !updateFeed && !store) return
   if (
@@ -45,8 +53,13 @@ export function macReleaseOptions(
         ? '--build-number requires a run number and attempt'
         : '--build-number requires a positive integer',
     )
-  if (store) {
-    if (updateFeed) throw new Error('a Mac App Store build has no update feed')
+  if (store || helper) {
+    if (updateFeed)
+      throw new Error(
+        store
+          ? 'a Mac App Store build has no update feed'
+          : 'a helper bundle has no update feed',
+      )
     return { version, buildNumber }
   }
   const feed = new URL(updateFeed ?? '')
@@ -189,10 +202,7 @@ export function distributeMacApp(
       ],
       { stdio: 'inherit' },
     )
-    // runner-toolchain-platform: darwin
-    execFileSync('codesign', ['--sign', identity, '--timestamp', image], {
-      stdio: 'inherit',
-    })
+    codesign(['--sign', identity, '--timestamp', image])
     if (appleKey && ONE_SPARKLE_PRIVATE_KEY_FILE)
       finishMacDistribution(
         image,

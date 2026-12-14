@@ -12,7 +12,6 @@ type $SDK2 = (_CoreGraphics_CGColor) | null;
 type $SDK5 = (Array<EKRecurrenceRule>) | null;
 type $SDK6 = (_Foundation_TimeZone) | null;
 type $SDK9 = (Array<EKCalendar>) | null;
-type $SDK10 = ((arg0: boolean, arg1: (NativeError) | null) => void);
 type $SDK14 = (Array<EKRecurrenceDayOfWeek>) | null;
 type $SDK15 = (Array<_Foundation_NSNumber>) | null;
 type $SDK16 = (EKRecurrenceEnd) | null;
@@ -779,22 +778,22 @@ export declare class EKEventStore extends SDKHandle {
      * @availability macOS 10.0+
      * @deprecated macOS 14.0
      */
-    requestAccess(entityType: EKEntityType, completion: $SDK10): void;
+    requestAccess(entityType: EKEntityType): Promise<boolean>;
     /**
      * func requestFullAccessToEvents() async throws -> Bool
      * @availability macOS 14.0+
      */
-    requestFullAccessToEvents(completion: $SDK10): void;
+    requestFullAccessToEvents(): Promise<boolean>;
     /**
      * func requestFullAccessToReminders() async throws -> Bool
      * @availability macOS 14.0+
      */
-    requestFullAccessToReminders(completion: $SDK10): void;
+    requestFullAccessToReminders(): Promise<boolean>;
     /**
      * func requestWriteOnlyAccessToEvents() async throws -> Bool
      * @availability macOS 14.0+
      */
-    requestWriteOnlyAccessToEvents(completion: $SDK10): void;
+    requestWriteOnlyAccessToEvents(): Promise<boolean>;
     /**
      * func reset()
      * @availability macOS 10.8+
@@ -1377,12 +1376,12 @@ export declare class EKVirtualConferenceProvider extends SDKHandle {
      * func fetchAvailableRoomTypes() async throws -> [EKVirtualConferenceRoomTypeDescriptor]
      * @availability macOS 12.0+
      */
-    fetchAvailableRoomTypes(completionHandler: ((arg0: (Array<EKVirtualConferenceRoomTypeDescriptor>) | null, arg1: (NativeError) | null) => void)): void;
+    fetchAvailableRoomTypes(): Promise<Array<EKVirtualConferenceRoomTypeDescriptor>>;
     /**
      * func fetchVirtualConference(identifier: EKVirtualConferenceRoomTypeIdentifier) async throws -> EKVirtualConferenceDescriptor
      * @availability macOS 12.0+
      */
-    fetchVirtualConference(identifier: string, completionHandler: ((arg0: (EKVirtualConferenceDescriptor) | null, arg1: (NativeError) | null) => void)): void;
+    fetchVirtualConference(identifier: string): Promise<EKVirtualConferenceDescriptor>;
     /** init() */
     static init(): EKVirtualConferenceProvider;
     readonly $type: {

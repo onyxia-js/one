@@ -35,7 +35,6 @@ type $SDK40 = (Record<string, unknown>) | null;
 type $SDK41 = (_Foundation_Measurement<_Foundation_UnitLength>) | null;
 type $SDK43 = (INRestaurantGuestDisplayPreferences) | null;
 type $SDK44 = Array<INRestaurantReservationUserBooking>;
-type $SDK45 = (((arg0: (NativeError) | null) => void)) | null;
 type $SDK47 = (_Foundation_DateInterval) | null;
 type $SDK50 = (_CoreLocation_CLPlacemark) | null;
 type $SDK51 = (Array<INPaymentMethod>) | null;
@@ -3992,7 +3991,7 @@ export declare class INFocusStatusCenter extends SDKHandle {
      * func requestAuthorization() async -> INFocusStatusAuthorizationStatus
      * @availability iOS 15.0+
      */
-    requestAuthorization(completionHandler?: (((arg0: INFocusStatusAuthorizationStatus) => void)) | null): void;
+    requestAuthorization(): Promise<INFocusStatusAuthorizationStatus>;
     /**
      * var authorizationStatus: INFocusStatusAuthorizationStatus { get }
      * @availability iOS 15.0+
@@ -5441,22 +5440,22 @@ export declare class INInteraction extends SDKHandle {
      * class func deleteAll() async throws
      * @availability iOS 10.0+
      */
-    static deleteAll(completion?: $SDK45): void;
+    static deleteAll(): Promise<void>;
     /**
      * class func delete(with groupIdentifier: String) async throws
      * @availability iOS 10.0+
      */
-    static deleteWithCompletion(groupIdentifier: string, completion?: $SDK45): void;
+    static deleteWith(groupIdentifier: string): Promise<void>;
     /**
      * class func delete(with identifiers: [String]) async throws
      * @availability iOS 10.0+
      */
-    static deleteWithCompletion91169(identifiers: Array<string>, completion?: $SDK45): void;
+    static deleteWithAsync(identifiers: Array<string>): Promise<void>;
     /**
      * func donate() async throws
      * @availability iOS 10.0+
      */
-    donate(completion?: $SDK45): void;
+    donate(): Promise<void>;
     /**
      * init(intent: INIntent, response: INIntentResponse?)
      * @availability iOS 10.0+
@@ -8816,7 +8815,7 @@ export declare class INRelevantShortcutStore extends SDKHandle {
      * func setRelevantShortcuts(_ shortcuts: [INRelevantShortcut]) async throws
      * @availability iOS 12.0+
      */
-    setRelevantShortcuts(shortcuts: Array<INRelevantShortcut>, completionHandler?: $SDK45): void;
+    setRelevantShortcuts(shortcuts: Array<INRelevantShortcut>): Promise<void>;
     readonly $type: {
         "c:objc(cs)INRelevantShortcutStore": true;
         "c:objc(cs)NSObject": true;
@@ -15694,12 +15693,12 @@ export declare class INVoiceShortcutCenter extends SDKHandle {
      * func allVoiceShortcuts() async throws -> [INVoiceShortcut]
      * @availability iOS 12.0+
      */
-    getAllVoiceShortcuts(completionHandler: ((arg0: (Array<INVoiceShortcut>) | null, arg1: (NativeError) | null) => void)): void;
+    allVoiceShortcuts(): Promise<Array<INVoiceShortcut>>;
     /**
      * func getVoiceShortcut(with identifier: UUID) async throws -> INVoiceShortcut
      * @availability iOS 12.0+
      */
-    getVoiceShortcut(identifier: string, completionHandler: ((arg0: (INVoiceShortcut) | null, arg1: (NativeError) | null) => void)): void;
+    getVoiceShortcut(identifier: string): Promise<INVoiceShortcut>;
     /**
      * func setShortcutSuggestions(_ suggestions: [INShortcut])
      * @availability iOS 12.0+

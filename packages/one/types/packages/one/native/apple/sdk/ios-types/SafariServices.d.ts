@@ -4,7 +4,6 @@ import type { BEWebAppManifest as _BrowserEngineKit_BEWebAppManifest } from "../
 import type { HTTPCookie as _Foundation_HTTPCookie } from "../dist/ios-types/Foundation.js";
 import type { UIColor as _UIKit_UIColor, UIImage as _UIKit_UIImage, UIEventAttribution as _UIKit_UIEventAttribution } from "../dist/ios-types/UIKit.js";
 type $SDK0 = Array<_Foundation_HTTPCookie>;
-type $SDK4 = (((arg0: (NativeError) | null) => void)) | null;
 type $SDK7 = (SFSafariViewController_ActivityButton) | null;
 type $SDK8 = (_UIKit_UIEventAttribution) | null;
 /**
@@ -133,12 +132,12 @@ export declare class SFContentBlockerManager extends SDKHandle {
      * class func stateOfContentBlocker(withIdentifier identifier: String) async throws -> SFContentBlockerState
      * @availability iOS 10.0+
      */
-    static getStateOfContentBlocker(identifier: string, completionHandler: ((arg0: (SFContentBlockerState) | null, arg1: (NativeError) | null) => void)): void;
+    static stateOfContentBlocker(identifier: string): Promise<SFContentBlockerState>;
     /**
      * class func reloadContentBlocker(withIdentifier identifier: String) async throws
      * @availability iOS 9.0+
      */
-    static reloadContentBlocker(identifier: string, completionHandler?: $SDK4): void;
+    static reloadContentBlocker(identifier: string): Promise<void>;
     /** init() */
     static init(): SFContentBlockerManager;
     readonly $type: {
@@ -231,7 +230,7 @@ export declare class SFSafariExtensionManager extends SDKHandle {
      * class func stateOfExtension(withIdentifier identifier: String) async throws -> SFSafariExtensionState
      * @availability iOS 26.2+
      */
-    static getStateOfExtension(identifier: string, completionHandler: ((arg0: (SFSafariExtensionState) | null, arg1: (NativeError) | null) => void)): void;
+    static stateOfExtension(identifier: string): Promise<SFSafariExtensionState>;
     readonly $type: {
         "c:objc(cs)SFSafariExtensionManager": true;
         "c:objc(cs)NSObject": true;
@@ -266,12 +265,12 @@ export declare class SFSafariSettings extends SDKHandle {
      * class func openExportBrowsingDataSettings() async throws
      * @availability iOS 26.0+
      */
-    static openExportBrowsingDataSettings(completionHandler?: $SDK4): void;
+    static openExportBrowsingDataSettings(): Promise<void>;
     /**
      * class func openExtensionsSettings(forIdentifiers extensionIdentifiers: [String]) async throws
      * @availability iOS 26.2+
      */
-    static openExtensionsSettings(extensionIdentifiers: Array<string>, completionHandler?: $SDK4): void;
+    static openExtensionsSettings(extensionIdentifiers: Array<string>): Promise<void>;
     readonly $type: {
         "c:objc(cs)SFSafariSettings": true;
         "c:objc(cs)NSObject": true;
@@ -433,7 +432,7 @@ export declare class SFSafariViewController_DataStore extends SDKHandle {
      * func clearWebsiteData() async
      * @availability iOS 16.0+
      */
-    clearWebsiteData(completion?: ((() => void)) | null): Promise<void>;
+    clearWebsiteData(): Promise<void>;
     readonly $type: {
         "c:objc(cs)SFSafariViewControllerDataStore": true;
         "c:objc(cs)NSObject": true;

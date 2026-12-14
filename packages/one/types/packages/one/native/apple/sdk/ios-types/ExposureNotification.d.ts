@@ -6,9 +6,7 @@ type $SDK4 = Array<_Foundation_NSNumber>;
 type $SDK5 = (NativeMap<_Foundation_NSNumber, _Foundation_NSNumber>) | null;
 type $SDK6 = (NativeMap<unknown, unknown>) | null;
 type $SDK7 = (ENExposureSummaryItem) | null;
-type $SDK13 = ((arg0: (NativeError) | null) => void);
 type $SDK14 = ((arg0: (ENExposureDetectionSummary) | null, arg1: (NativeError) | null) => void);
-type $SDK15 = ((arg0: (Array<ENTemporaryExposureKey>) | null, arg1: (NativeError) | null) => void);
 /**
  * struct ENActivityFlags
  * @availability iOS 12.5+
@@ -839,7 +837,7 @@ export declare class ENManager extends SDKHandle {
      * @availability iOS 12.5+
      * @deprecated iOS 27.0
      */
-    activate(completionHandler: $SDK13): void;
+    activate(): Promise<void>;
     /**
      * func detectExposures(configuration: ENExposureConfiguration, completionHandler: @escaping ENDetectExposuresHandler) -> Progress
      * @availability iOS 12.5+
@@ -857,7 +855,7 @@ export declare class ENManager extends SDKHandle {
      * @availability iOS 12.5+
      * @deprecated iOS 27.0
      */
-    getDiagnosisKeys(completionHandler: $SDK15): void;
+    diagnosisKeys(): Promise<Array<ENTemporaryExposureKey>>;
     /**
      * func getExposureInfo(summary: ENExposureDetectionSummary, userExplanation: String, completionHandler: @escaping ENGetExposureInfoHandler) -> Progress
      * @availability iOS 13.5+
@@ -875,13 +873,13 @@ export declare class ENManager extends SDKHandle {
      * @availability iOS 12.5+
      * @deprecated iOS 27.0
      */
-    getTestDiagnosisKeys(completionHandler: $SDK15): void;
+    testDiagnosisKeys(): Promise<Array<ENTemporaryExposureKey>>;
     /**
      * func userTraveled() async throws -> Bool
      * @availability iOS 12.5+
      * @deprecated iOS 27.0
      */
-    getUserTraveled(completionHandler: ((arg0: boolean, arg1: (NativeError) | null) => void)): void;
+    userTraveled(): Promise<boolean>;
     /** init() */
     static init(): ENManager;
     /**
@@ -895,19 +893,19 @@ export declare class ENManager extends SDKHandle {
      * @availability iOS 14.4+
      * @deprecated iOS 27.0
      */
-    preAuthorizeDiagnosisKeys(completionHandler: $SDK13): void;
+    preAuthorizeDiagnosisKeys(): Promise<void>;
     /**
      * func requestPreAuthorizedDiagnosisKeys() async throws
      * @availability iOS 14.4+
      * @deprecated iOS 27.0
      */
-    requestPreAuthorizedDiagnosisKeys(completionHandler: $SDK13): void;
+    requestPreAuthorizedDiagnosisKeys(): Promise<void>;
     /**
      * func setExposureNotificationEnabled(_ enabled: Bool) async throws
      * @availability iOS 12.5+
      * @deprecated iOS 27.0
      */
-    setExposureNotificationEnabled(enabled: boolean, completionHandler: $SDK13): void;
+    setExposureNotificationEnabled(enabled: boolean): Promise<void>;
     /**
      * var diagnosisKeysAvailableHandler: ENDiagnosisKeysAvailableHandler? { get set }
      * @availability iOS 14.4+

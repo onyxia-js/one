@@ -42,7 +42,6 @@ type $SDK19 = (Array<_Foundation_NSValue>) | null;
 type $SDK20 = (Array<NSAccessibilityCustomAction>) | null;
 type $SDK21 = Array<NSDraggingImageComponent>;
 type $SDK22 = (_Foundation_Formatter) | null;
-type $SDK23 = (((arg0: NSApplication_ModalResponse) => void)) | null;
 type $SDK27 = Array<_Foundation_NSNumber>;
 type $SDK29 = ((arg0: NSAnimationContext) => void);
 type $SDK30 = ((() => Promise<void>)) | null;
@@ -108,7 +107,6 @@ type $SDK111 = (((arg0: boolean) => void)) | null;
 type $SDK122 = NSDiffableDataSourceSnapshot<number, number>;
 type $SDK123 = ((arg0: NSCollectionView, arg1: _Foundation_IndexPath, arg2: unknown) => Promise<(NSCollectionViewItem) | null>);
 type $SDK127 = (Record<string, Array<_Foundation_IndexPath>>) | null;
-type $SDK136 = ((arg0: (NativeError) | null) => void);
 type $SDK139 = (Implements<NSWindowDelegate> | SDKHandle) | null;
 type $SDK140 = NativeMap<NSDeviceDescriptionKey, unknown>;
 type $SDK143 = Array<NSTitlebarAccessoryViewController>;
@@ -127,7 +125,6 @@ type $SDK164 = ((arg0: (() => Promise<void>)) => void);
 type $SDK165 = Array<_Foundation_URLResourceKey>;
 type $SDK166 = NativeMap<NSPrintInfo_AttributeKey, unknown>;
 type $SDK167 = ((arg0: ((() => Promise<void>)) | null) => void);
-type $SDK171 = ((arg0: (NSDocument) | null, arg1: boolean, arg2: (NativeError) | null) => void);
 type $SDK172 = NativeMap<NSPasteboard_ReadingOptionKey, unknown>;
 type $SDK182 = NativeMap<unknown, unknown>;
 type $SDK184 = (_Foundation_AffineTransform) | null;
@@ -141,7 +138,6 @@ type $SDK208 = NSLayoutAnchor<SDKHandle>;
 type $SDK209 = (Record<string, unknown>) | null;
 type $SDK222 = (NSOpenGLContext) | null;
 type $SDK225 = (NSOpenGLPixelFormat) | null;
-type $SDK226 = ((arg0: NSApplication_ModalResponse) => void);
 type $SDK227 = Array<_UniformTypeIdentifiers_UTType>;
 type $SDK228 = (_UniformTypeIdentifiers_UTType) | null;
 type $SDK230 = (NSUserInterfaceItemIdentifier) | null;
@@ -209,10 +205,8 @@ type $SDK406 = Array<NativeMap<NSViewAnimation_Key, unknown>>;
 type $SDK407 = NSViewController_ViewLoading<unknown>;
 type $SDK408 = (NSViewCornerRadius) | null;
 type $SDK413 = NSWindowController_WindowLoading<unknown>;
-type $SDK415 = (((arg0: Record<string, string>, arg1: (NativeError) | null) => void)) | null;
 type $SDK416 = (_Foundation_NSAppleEventDescriptor) | null;
 type $SDK417 = NativeMap<NSWorkspace_LaunchConfigurationKey, unknown>;
-type $SDK418 = (((arg0: (NSRunningApplication) | null, arg1: (NativeError) | null) => void)) | null;
 /**
  * struct AppKitAttributes
  * @availability macOS 12.0+
@@ -5076,7 +5070,7 @@ export declare class NSAlert extends SDKHandle {
      * func beginSheetModal(for sheetWindow: NSWindow) async -> NSApplication.ModalResponse
      * @availability macOS 10.9+
      */
-    beginSheetModal(sheetWindow: NSWindow, handler?: $SDK23): Promise<void>;
+    beginSheetModal(sheetWindow: NSWindow): Promise<NSApplication_ModalResponse>;
     /**
      * func layout()
      * @availability macOS 10.5+
@@ -5335,7 +5329,7 @@ export declare class NSAnimationContext extends SDKHandle {
      * class func runAnimationGroup(_ changes: (NSAnimationContext) -> Void) async
      * @availability macOS 10.7+
      */
-    static runAnimationGroupCompletionHandler(changes: $SDK29, completionHandler?: ((() => void)) | null): void;
+    static runAnimationGroupAsync(changes: $SDK29): Promise<void>;
     /**
      * class var current: NSAnimationContext { get }
      * @availability macOS 10.5+
@@ -14360,7 +14354,7 @@ export declare class NSCollectionView extends NSCollectionView_base {
      * func performBatchUpdates(_ updates: (() -> Void)?) async -> Bool
      * @availability macOS 10.11+
      */
-    performBatchUpdates(updates?: ((() => void)) | null, completionHandler?: $SDK111): Promise<void>;
+    performBatchUpdates(updates?: ((() => void)) | null): Promise<boolean>;
     /**
      * func register(_ itemClass: AnyClass?, forItemWithIdentifier identifier: NSUserInterfaceItemIdentifier)
      * @availability macOS 10.11+
@@ -15586,7 +15580,7 @@ export declare class NSViewController extends NSViewController_base {
      * func transition(from fromViewController: NSViewController, to toViewController: NSViewController, options: NSViewController.TransitionOptions = []) async
      * @availability macOS 10.10+
      */
-    transition(fromViewController: NSViewController, toViewController: NSViewController, options?: NSViewController_TransitionOptions, completion?: ((() => void)) | null): Promise<void>;
+    transition(fromViewController: NSViewController, toViewController: NSViewController, options?: NSViewController_TransitionOptions): Promise<void>;
     /**
      * func updateViewConstraints()
      * @availability macOS 10.10+
@@ -17000,7 +16994,7 @@ export declare class NSWindow extends NSWindow_base {
      * func beginCriticalSheet(_ sheetWindow: NSWindow) async -> NSApplication.ModalResponse
      * @availability macOS 10.9+
      */
-    beginCriticalSheet(sheetWindow: NSWindow, handler?: $SDK23): Promise<void>;
+    beginCriticalSheet(sheetWindow: NSWindow): Promise<NSApplication_ModalResponse>;
     /**
      * func beginDraggingSession(items: [NSDraggingItem], event: NSEvent, source: any NSDraggingSource) -> NSDraggingSession
      * @availability macOS 15.0+
@@ -17010,7 +17004,7 @@ export declare class NSWindow extends NSWindow_base {
      * func beginSheet(_ sheetWindow: NSWindow) async -> NSApplication.ModalResponse
      * @availability macOS 10.9+
      */
-    beginSheet(sheetWindow: NSWindow, handler?: $SDK23): Promise<void>;
+    beginSheet(sheetWindow: NSWindow): Promise<NSApplication_ModalResponse>;
     /**
      * func cacheImage(in rect: NSRect)
      * @availability macOS 10.0+
@@ -17267,12 +17261,12 @@ export declare class NSWindow extends NSWindow_base {
      * func requestSharingOfWindow(_ window: NSWindow) async throws
      * @availability macOS 15.0+
      */
-    requestSharingOfWindowCompletionHandler(window: NSWindow, completionHandler: $SDK136): Promise<void>;
+    requestSharingOfWindow(window: NSWindow): Promise<void>;
     /**
      * func requestSharingOfWindow(usingPreview image: NSImage, title: String) async throws
      * @availability macOS 15.0+
      */
-    requestSharingOfWindowUsingPreviewTitleCompletionHandler(image: NSImage, title: string, completionHandler: $SDK136): Promise<void>;
+    requestSharingOfWindowUsingPreviewTitle(image: NSImage, title: string): Promise<void>;
     /** func resetCursorRects() */
     resetCursorRects(): Promise<void>;
     /** func resignKey() */
@@ -17372,7 +17366,7 @@ export declare class NSWindow extends NSWindow_base {
      * func transferWindowSharing(to window: NSWindow) async throws
      * @availability macOS 13.3+
      */
-    transferWindowSharing(window: NSWindow, completionHandler: $SDK136): Promise<void>;
+    transferWindowSharing(window: NSWindow): Promise<void>;
     /** func unregisterDraggedTypes() */
     unregisterDraggedTypes(): Promise<void>;
     /** func update() */
@@ -18633,7 +18627,7 @@ export declare class NSColorSampler extends SDKHandle {
      * func sample() async -> NSColor?
      * @availability macOS 10.15+
      */
-    show(selectionHandler: ((arg0: (NSColor) | null) => void)): void;
+    sample(): Promise<(NSColor) | null>;
     readonly $type: {
         "c:objc(cs)NSColorSampler": true;
         "c:objc(cs)NSObject": true;
@@ -22056,14 +22050,14 @@ export declare class NSDocument extends SDKHandle {
      * nonisolated func accommodatePresentedItemDeletion() async throws
      * @availability macOS 10.7+
      */
-    accommodatePresentedItemDeletion(completionHandler: $SDK136): Promise<void>;
+    accommodatePresentedItemDeletion(): Promise<void>;
     /** func addWindowController(_ windowController: NSWindowController) */
     addWindowController(windowController: NSWindowController): Promise<void>;
     /**
      * func autosave(withImplicitCancellability autosavingIsImplicitlyCancellable: Bool) async throws
      * @availability macOS 10.7+
      */
-    autosave(autosavingIsImplicitlyCancellable: boolean, completionHandler: $SDK136): Promise<void>;
+    autosave(autosavingIsImplicitlyCancellable: boolean): Promise<void>;
     /**
      * @IBAction func browseVersions(_ sender: Any?)
      * @availability macOS 10.8+
@@ -22157,12 +22151,12 @@ export declare class NSDocument extends SDKHandle {
      */
     lock(sender?: (unknown) | null): Promise<void>;
     /**
-     * func lock() async -> Bool
+     * func lock(completionHandler: ((Bool) -> Void)? = nil)
      * @availability macOS 10.8+
      */
     lockCompletionHandler(completionHandler?: $SDK111): Promise<void>;
     /**
-     * func lock() async throws
+     * func lock(completionHandler: (((any Error)?) -> Void)? = nil)
      * @availability macOS 10.8+
      */
     lockCompletionHandler37951(completionHandler?: $SDK163): Promise<void>;
@@ -22182,12 +22176,12 @@ export declare class NSDocument extends SDKHandle {
      * func move() async -> Bool
      * @availability macOS 10.8+
      */
-    moveCompletionHandler(completionHandler?: $SDK111): Promise<void>;
+    moveAsync(): Promise<boolean>;
     /**
      * func move(to url: URL) async throws
      * @availability macOS 10.8+
      */
-    moveToCompletionHandler(url: string, completionHandler?: $SDK163): Promise<void>;
+    moveTo(url: string): Promise<void>;
     /**
      * func performActivity(withSynchronousWaiting waitSynchronously: Bool, using block: @escaping (@escaping () -> Void) -> Void)
      * @availability macOS 10.7+
@@ -22275,7 +22269,7 @@ export declare class NSDocument extends SDKHandle {
      * func restoreWindow(withIdentifier identifier: NSUserInterfaceItemIdentifier, state: NSCoder) async throws -> NSWindow
      * @availability macOS 10.7+
      */
-    restoreWindow(identifier: NSUserInterfaceItemIdentifier, state: _Foundation_NSCoder, completionHandler: $SDK41): Promise<void>;
+    restoreWindow(identifier: NSUserInterfaceItemIdentifier, state: _Foundation_NSCoder): Promise<NSWindow>;
     /**
      * func restoreState(with coder: NSCoder)
      * @availability macOS 10.7+
@@ -22302,12 +22296,12 @@ export declare class NSDocument extends SDKHandle {
      * nonisolated func savePresentedItemChanges() async throws
      * @availability macOS 10.7+
      */
-    savePresentedItemChanges(completionHandler: $SDK136): Promise<void>;
+    savePresentedItemChanges(): Promise<void>;
     /**
      * func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType) async throws
      * @availability macOS 10.7+
      */
-    saveToOfTypeForCompletionHandler(url: string, typeName: string, saveOperation: NSDocument_SaveOperationType, completionHandler: $SDK136): Promise<void>;
+    saveToOfTypeFor(url: string, typeName: string, saveOperation: NSDocument_SaveOperationType): Promise<void>;
     /**
      * func scheduleAutosaving()
      * @availability macOS 10.7+
@@ -22319,7 +22313,7 @@ export declare class NSDocument extends SDKHandle {
      * func share(with sharingService: NSSharingService) async -> Bool
      * @availability macOS 10.13+
      */
-    share(sharingService: NSSharingService, completionHandler?: $SDK111): Promise<void>;
+    share(sharingService: NSSharingService): Promise<boolean>;
     /** func shouldChangePrintInfo(_ newPrintInfo: NSPrintInfo) -> Bool */
     shouldChangePrintInfo(newPrintInfo: NSPrintInfo): Promise<boolean>;
     /** func showWindows() */
@@ -22328,7 +22322,7 @@ export declare class NSDocument extends SDKHandle {
      * func stopBrowsingVersions() async
      * @availability macOS 10.12+
      */
-    stopBrowsingVersions(completionHandler?: ((() => void)) | null): Promise<void>;
+    stopBrowsingVersions(): Promise<void>;
     /**
      * nonisolated func unblockUserInteraction()
      * @availability macOS 10.7+
@@ -22340,12 +22334,12 @@ export declare class NSDocument extends SDKHandle {
      */
     unlock(sender?: (unknown) | null): Promise<void>;
     /**
-     * func unlock() async -> Bool
+     * func unlock(completionHandler: ((Bool) -> Void)? = nil)
      * @availability macOS 10.8+
      */
     unlockCompletionHandler(completionHandler?: $SDK111): Promise<void>;
     /**
-     * func unlock() async throws
+     * func unlock(completionHandler: (((any Error)?) -> Void)? = nil)
      * @availability macOS 10.8+
      */
     unlockCompletionHandler67600(completionHandler?: $SDK163): Promise<void>;
@@ -22573,12 +22567,12 @@ export declare class NSDocumentController extends SDKHandle {
      * func beginOpenPanel(_ openPanel: NSOpenPanel, forTypes inTypes: [String]?) async -> Int
      * @availability macOS 10.8+
      */
-    beginOpenPanelForTypesCompletionHandler(openPanel: NSOpenPanel, inTypes: (Array<string>) | null, completionHandler: ((arg0: number) => void)): Promise<void>;
+    beginOpenPanelForTypes(openPanel: NSOpenPanel, inTypes?: (Array<string>) | null): Promise<number>;
     /**
      * func beginOpenPanel() async -> [URL]?
      * @availability macOS 10.8+
      */
-    beginOpenPanelCompletionHandler(completionHandler: ((arg0: (Array<string>) | null) => void)): Promise<void>;
+    beginOpenPanel(): Promise<(Array<string>) | null>;
     /** @IBAction func clearRecentDocuments(_ sender: Any?) */
     clearRecentDocuments(sender?: (unknown) | null): Promise<void>;
     /** func displayName(forType typeName: String) -> String? */
@@ -22616,7 +22610,7 @@ export declare class NSDocumentController extends SDKHandle {
      * func openDocument(withContentsOf url: URL, display displayDocument: Bool) async throws -> (NSDocument, Bool)
      * @availability macOS 10.7+
      */
-    openDocumentWithContentsOfDisplayCompletionHandler(url: string, displayDocument: boolean, completionHandler: $SDK171): Promise<void>;
+    openDocumentWithContentsOfDisplay(url: string, displayDocument: boolean): Promise<[NSDocument, boolean]>;
     /** func openUntitledDocumentAndDisplay(_ displayDocument: Bool) throws -> NSDocument */
     openUntitledDocumentAndDisplay(displayDocument: boolean): Promise<NSDocument>;
     /** func presentError(_ error: any Error) -> Bool */
@@ -22627,7 +22621,7 @@ export declare class NSDocumentController extends SDKHandle {
      * func reopenDocument(for urlOrNil: URL?, withContentsOf contentsURL: URL, display displayDocument: Bool) async throws -> (NSDocument, Bool)
      * @availability macOS 10.7+
      */
-    reopenDocument(urlOrNil: (string) | null, contentsURL: string, displayDocument: boolean, completionHandler: $SDK171): Promise<void>;
+    reopenDocument(urlOrNil: (string) | null, contentsURL: string, displayDocument: boolean): Promise<[NSDocument, boolean]>;
     /** func runModalOpenPanel(_ openPanel: NSOpenPanel, forTypes types: [String]?) -> Int */
     runModalOpenPanel(openPanel: NSOpenPanel, types?: (Array<string>) | null): Promise<number>;
     /** @IBAction func saveAllDocuments(_ sender: Any?) */
@@ -33975,12 +33969,12 @@ export declare class NSSavePanel extends NSSavePanel_base {
      * func beginSheetModal(for window: NSWindow) async -> NSApplication.ModalResponse
      * @availability macOS 10.6+
      */
-    beginSheetModal(window: NSWindow, handler: $SDK226): Promise<void>;
+    beginSheetModal(window: NSWindow): Promise<NSApplication_ModalResponse>;
     /**
      * func begin() async -> NSApplication.ModalResponse
      * @availability macOS 10.6+
      */
-    begin(handler: $SDK226): Promise<void>;
+    begin(): Promise<NSApplication_ModalResponse>;
     /** @IBAction func cancel(_ sender: Any?) */
     cancel(sender?: (unknown) | null): Promise<void>;
     /** init() */
@@ -35986,7 +35980,7 @@ export declare class NSPageLayout extends SDKHandle {
      * func beginSheet(using printInfo: NSPrintInfo, on parentWindow: NSWindow) async -> NSPageLayout.Result
      * @availability macOS 14.0+
      */
-    beginSheet(printInfo: NSPrintInfo, parentWindow: NSWindow, handler?: (((arg0: NSPageLayout_Result) => void)) | null): Promise<void>;
+    beginSheet(printInfo: NSPrintInfo, parentWindow: NSWindow): Promise<NSPageLayout_Result>;
     /** init() */
     static init(): Promise<NSPageLayout>;
     /**
@@ -37481,7 +37475,7 @@ export declare class NSPDFPanel extends SDKHandle {
      * func beginSheet(with pdfInfo: NSPDFInfo, modalFor docWindow: NSWindow?) async -> Int
      * @availability macOS 10.9+
      */
-    beginSheet(pdfInfo: NSPDFInfo, docWindow: (NSWindow) | null, completionHandler: ((arg0: number) => void)): Promise<void>;
+    beginSheet(pdfInfo: NSPDFInfo, docWindow?: (NSWindow) | null): Promise<number>;
     /** init() */
     static init(): Promise<NSPDFPanel>;
     /**
@@ -39873,7 +39867,7 @@ export declare class NSPrintPanel extends SDKHandle {
      * func beginSheet(using printInfo: NSPrintInfo, on parentWindow: NSWindow) async -> NSPrintPanel.Result
      * @availability macOS 14.0+
      */
-    beginSheet(printInfo: NSPrintInfo, parentWindow: NSWindow, handler?: (((arg0: NSPrintPanel_Result) => void)) | null): Promise<void>;
+    beginSheet(printInfo: NSPrintInfo, parentWindow: NSWindow): Promise<NSPrintPanel_Result>;
     /**
      * func defaultButtonTitle() -> String?
      * @availability macOS 10.5+
@@ -46915,7 +46909,7 @@ export declare class NSSpellChecker extends SDKHandle {
      * func showCorrectionIndicator(of type: NSSpellChecker.CorrectionIndicatorType, primaryString: String, alternativeStrings: [String], forStringIn rectOfTypedString: NSRect, view: NSView) async -> String?
      * @availability macOS 10.7+
      */
-    showCorrectionIndicator(type: NSSpellChecker_CorrectionIndicatorType, primaryString: string, alternativeStrings: Array<string>, rectOfTypedString: $SDK4, view: NSView, completionBlock?: (((arg0: (string) | null) => void)) | null): void;
+    showCorrectionIndicator(type: NSSpellChecker_CorrectionIndicatorType, primaryString: string, alternativeStrings: Array<string>, rectOfTypedString: $SDK4, view: NSView): Promise<(string) | null>;
     /**
      * func showInlinePrediction(forCandidates candidates: [NSTextCheckingResult], client: any NSTextInputClient)
      * @availability macOS 14.0+
@@ -51249,7 +51243,7 @@ export declare class NSTableViewDiffableDataSourceReference<SectionIdentifierTyp
      * func applySnapshot(_ snapshot: NSDiffableDataSourceSnapshotReference, animatingDifferences: Bool) async
      * @availability macOS 11.0+
      */
-    applySnapshotAnimatingDifferencesCompletion(snapshot: NSDiffableDataSourceSnapshotReference, animatingDifferences: boolean, completion?: ((() => void)) | null): void;
+    applySnapshotAnimatingDifferencesAsync(snapshot: NSDiffableDataSourceSnapshotReference, animatingDifferences: boolean): Promise<void>;
     /**
      * func itemIdentifier(forRow row: Int) -> ItemIdentifierType?
      * @availability macOS 11.0+
@@ -53116,7 +53110,7 @@ export declare class NSTextContentManager extends SDKHandle {
      * func synchronizeTextLayoutManagers() async throws
      * @availability macOS 12.0+
      */
-    synchronizeTextLayoutManagers(completionHandler?: $SDK163): void;
+    synchronizeTextLayoutManagers(): Promise<void>;
     /**
      * func textElements(for range: NSTextRange) -> [NSTextElement]
      * @availability macOS 12.0+
@@ -61888,7 +61882,7 @@ export declare class NSWorkspace extends SDKHandle {
      * func duplicate(_ URLs: [URL]) async throws -> [URL : URL]
      * @availability macOS 10.6+
      */
-    duplicate(URLs: Array<string>, handler?: $SDK415): void;
+    duplicate(URLs: Array<string>): Promise<Record<string, string>>;
     /** func extendPowerOff(by requested: Int) -> Int */
     extendPowerOff(requested: number): number;
     /**
@@ -62000,7 +61994,7 @@ export declare class NSWorkspace extends SDKHandle {
      * func openApplication(at applicationURL: URL, configuration: NSWorkspace.OpenConfiguration) async throws -> NSRunningApplication
      * @availability macOS 10.15+
      */
-    openApplication(applicationURL: string, configuration: NSWorkspace_OpenConfiguration, completionHandler?: $SDK418): void;
+    openApplication(applicationURL: string, configuration: NSWorkspace_OpenConfiguration): Promise<NSRunningApplication>;
     /**
      * func openFile(_ fullPath: String) -> Bool
      * @availability macOS 10.0+
@@ -62031,7 +62025,7 @@ export declare class NSWorkspace extends SDKHandle {
      * func open(_ url: URL, configuration: NSWorkspace.OpenConfiguration) async throws -> NSRunningApplication
      * @availability macOS 10.15+
      */
-    openConfigurationCompletionHandler(url: string, configuration: NSWorkspace_OpenConfiguration, completionHandler?: $SDK418): void;
+    openConfiguration(url: string, configuration: NSWorkspace_OpenConfiguration): Promise<NSRunningApplication>;
     /**
      * func open(_ url: URL, options: NSWorkspace.LaunchOptions = [], configuration: [NSWorkspace.LaunchConfigurationKey : Any]) throws -> NSRunningApplication
      * @availability macOS 10.10+
@@ -62053,7 +62047,7 @@ export declare class NSWorkspace extends SDKHandle {
      * func open(_ urls: [URL], withApplicationAt applicationURL: URL, configuration: NSWorkspace.OpenConfiguration) async throws -> NSRunningApplication
      * @availability macOS 10.15+
      */
-    openWithApplicationAtConfigurationCompletionHandler(urls: Array<string>, applicationURL: string, configuration: NSWorkspace_OpenConfiguration, completionHandler?: $SDK418): void;
+    openWithApplicationAtConfiguration(urls: Array<string>, applicationURL: string, configuration: NSWorkspace_OpenConfiguration): Promise<NSRunningApplication>;
     /**
      * func open(_ urls: [URL], withApplicationAt applicationURL: URL, options: NSWorkspace.LaunchOptions = [], configuration: [NSWorkspace.LaunchConfigurationKey : Any]) throws -> NSRunningApplication
      * @availability macOS 10.10+
@@ -62076,34 +62070,34 @@ export declare class NSWorkspace extends SDKHandle {
      * func recycle(_ URLs: [URL]) async throws -> [URL : URL]
      * @availability macOS 10.6+
      */
-    recycle(URLs: Array<string>, handler?: $SDK415): void;
+    recycle(URLs: Array<string>): Promise<Record<string, string>>;
     /**
      * func requestAuthorization(to type: NSWorkspace.AuthorizationType) async throws -> NSWorkspace.Authorization
      * @availability macOS 10.14+
      */
-    requestAuthorization(type: NSWorkspace_AuthorizationType, completionHandler: ((arg0: (NSWorkspace_Authorization) | null, arg1: (NativeError) | null) => void)): void;
+    requestAuthorization(type: NSWorkspace_AuthorizationType): Promise<NSWorkspace_Authorization>;
     /** func selectFile(_ fullPath: String?, inFileViewerRootedAtPath rootFullPath: String) -> Bool */
     selectFile(fullPath: (string) | null, rootFullPath: string): boolean;
     /**
      * func setDefaultApplication(at applicationURL: URL, toOpen contentType: UTType) async throws
      * @availability macOS 12.0+
      */
-    setDefaultApplicationAtToOpenCompletion(applicationURL: string, contentType: _UniformTypeIdentifiers_UTType, completionHandler?: $SDK163): void;
+    setDefaultApplicationAtToOpen(applicationURL: string, contentType: _UniformTypeIdentifiers_UTType): Promise<void>;
     /**
      * func setDefaultApplication(at applicationURL: URL, toOpenContentTypeOfFileAt url: URL) async throws
      * @availability macOS 12.0+
      */
-    setDefaultApplicationAtToOpenContentTypeOfFileAtCompletion(applicationURL: string, url: string, completionHandler?: $SDK163): void;
+    setDefaultApplicationAtToOpenContentTypeOfFileAt(applicationURL: string, url: string): Promise<void>;
     /**
      * func setDefaultApplication(at applicationURL: URL, toOpenFileAt url: URL) async throws
      * @availability macOS 12.0+
      */
-    setDefaultApplicationAtToOpenFileAtCompletion(applicationURL: string, url: string, completionHandler?: $SDK163): void;
+    setDefaultApplicationAtToOpenFileAt(applicationURL: string, url: string): Promise<void>;
     /**
      * func setDefaultApplication(at applicationURL: URL, toOpenURLsWithScheme urlScheme: String) async throws
      * @availability macOS 12.0+
      */
-    setDefaultApplicationAtToOpenURLsWithSchemeCompletion(applicationURL: string, urlScheme: string, completionHandler?: $SDK163): void;
+    setDefaultApplicationAtToOpenURLsWithScheme(applicationURL: string, urlScheme: string): Promise<void>;
     /**
      * func setDesktopImageURL(_ url: URL, for screen: NSScreen, options: [NSWorkspace.DesktopImageOptionKey : Any] = [:]) throws
      * @availability macOS 10.6+

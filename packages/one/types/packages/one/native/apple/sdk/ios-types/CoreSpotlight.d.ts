@@ -246,37 +246,37 @@ export declare class CSSearchableIndex extends SDKHandle {
      * func deleteAllSearchableItems() async throws
      * @availability iOS 9.0+
      */
-    deleteAllSearchableItems(completionHandler?: $SDK1): void;
+    deleteAllSearchableItems(): Promise<void>;
     /**
      * func deleteSearchableItems(withDomainIdentifiers domainIdentifiers: [String]) async throws
      * @availability iOS 9.0+
      */
-    deleteSearchableItemsWithDomainIdentifiersCompletionHandler(domainIdentifiers: Array<string>, completionHandler?: $SDK1): void;
+    deleteSearchableItemsWithDomainIdentifiers(domainIdentifiers: Array<string>): Promise<void>;
     /**
      * func deleteSearchableItems(withIdentifiers identifiers: [String]) async throws
      * @availability iOS 9.0+
      */
-    deleteSearchableItemsWithIdentifiersCompletionHandler(identifiers: Array<string>, completionHandler?: $SDK1): void;
+    deleteSearchableItemsWithIdentifiers(identifiers: Array<string>): Promise<void>;
     /**
      * func endBatch(withClientState clientState: Data) async throws
      * @availability iOS 9.0+
      */
-    endBatch(clientState: ArrayBuffer, completionHandler?: $SDK1): void;
+    endBatch(clientState: ArrayBuffer): Promise<void>;
     /**
      * func endIndexBatch(expectedClientState: Data?, newClientState: Data) async throws
      * @availability iOS 18.0+
      */
-    endIndexBatch(expectedClientState: (ArrayBuffer) | null, newClientState: ArrayBuffer, completionHandler?: $SDK1): void;
+    endIndexBatch(expectedClientState: (ArrayBuffer) | null, newClientState: ArrayBuffer): Promise<void>;
     /**
      * func fetchLastClientState() async throws -> Data
      * @availability iOS 9.0+
      */
-    fetchLastClientState(completionHandler: ((arg0: (ArrayBuffer) | null, arg1: (NativeError) | null) => void)): void;
+    fetchLastClientState(): Promise<ArrayBuffer>;
     /**
      * func indexSearchableItems(_ items: [CSSearchableItem]) async throws
      * @availability iOS 9.0+
      */
-    indexSearchableItems(items: Array<CSSearchableItem>, completionHandler?: $SDK1): void;
+    indexSearchableItems(items: Array<CSSearchableItem>): Promise<void>;
     /**
      * init(name: String)
      * @availability iOS 9.0+
