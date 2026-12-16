@@ -62,9 +62,11 @@ type TextStyle =
 type ViewStyle = OneViewStyle<ColorValue> | { backgroundColor?: ColorValue }
 type Options = UIKitStackOptions<ColorValue, TextStyle, ViewStyle>
 type StackHeaderItem = HeaderItem<ColorValue, TextStyle>
+type SafeAreaInsets = { top: number; right: number; bottom: number; left: number }
 
 // the route's own native node, for a native handle rendered beside its content
 export const UIKitRouteHost = createContext<RefObject<PeachInstance | null> | null>(null)
+const NoInsets = createContext<SafeAreaInsets | null>(null)
 
 interface Descriptor {
   route: { key: string; name: string }
@@ -102,6 +104,9 @@ type HeaderMetrics = {
 export interface StackChrome {
   height: Context<number | undefined>
   shown: Context<boolean>
+  // the router's safe-area insets, which a route below an opaque header reports
+  // without the top it already pads, as a view below an opaque bar does in uikit
+  insets?: Context<SafeAreaInsets | null>
   nativeDefaults?: boolean
   animation?: ComponentType<{ height: number; children: ReactNode }>
   initialHeight(metrics: HeaderMetrics): number
@@ -566,6 +571,12 @@ function Route({
     flushBindings(core)
     return remove
   }, [topInset])
+  const Insets = chrome.insets ?? NoInsets
+  const parentInsets = useContext(Insets)
+  const insets = useMemo(
+    () => (topInset && parentInsets ? { ...parentInsets, top: 0 } : parentInsets),
+    [topInset, parentInsets],
+  )
   const { colors } = appearance
   const contentStyle = flattenStyleObject<NonNullable<ViewStyle>>(
     descriptor.options.contentStyle,
@@ -579,9 +590,11 @@ function Route({
       active={effectsActive}
       fill={descriptor.options.sheetAllowedDetents !== 'fitToContents'}
     >
-      <HeaderHeight value={resolvedHeight}>
-        <NativeZoomContext value={zoomContext}>{descriptor.render()}</NativeZoomContext>
-      </HeaderHeight>
+      <Insets value={insets}>
+        <HeaderHeight value={resolvedHeight}>
+          <NativeZoomContext value={zoomContext}>{descriptor.render()}</NativeZoomContext>
+        </HeaderHeight>
+      </Insets>
     </UIKitRouteActivity>
   )
   return (
@@ -711,8 +724,21 @@ export function UIKitStack({
   const [covering, setCovering] = useState<{ top: string; leaving?: string }>({
     top: state.routes[state.index].key,
   })
-  const [headerFrames, setHeaderFrames] = useState<Record<string, HeaderFrame>>({})
-  const [heights, setHeights] = useState<Record<string, number>>({})
+  const [frameRevision, setFrameRevision] = useState(0)
+  const [{ frames, measure }] = useState(() => {
+    // a route key or header slot can outlive its native view
+    const frames = new WeakMap<PeachInstance, HeaderFrame>()
+    return {
+      frames,
+      measure(view: PeachInstance | undefined, height: number, width = 0) {
+        if (!view) return
+        const previous = frames.get(view)
+        if (previous?.height === height && previous.width === width) return
+        frames.set(view, { width, height })
+        setFrameRevision((value) => value + 1)
+      },
+    }
+  })
   const [screens, setScreens] = useState({
     source: descriptors,
     retained: descriptors,
@@ -900,7 +926,7 @@ export function UIKitStack({
     // an unmeasured one
     const customHeader = (key: string) => {
       const view = headerViews.current.get(key)
-      const frame = headerFrames[key]
+      const frame = view && frames.get(view)
       return (
         view && frame && { node: view.node, width: frame.width, height: frame.height }
       )
@@ -1103,8 +1129,9 @@ export function UIKitStack({
           )
             throw new Error('A UIKit popover needs exactly one source identifier')
         }
+        const view = routes.current.get(route.key)!
         const sheet = usesSheet(presentationStyle, options, nativeDefaults)
-          ? chrome.resolveSheet(options, heights[route.key] ?? 0)
+          ? chrome.resolveSheet(options, frames.get(view)?.height ?? 0)
           : null
         const detentCount = sheet?.detents?.length ?? 1
         const selectedDetent = sheet
@@ -1153,7 +1180,7 @@ export function UIKitStack({
         return {
           key: route.key,
           name: globalThis.__oneInternalReactCommit ? route.name : undefined,
-          node: routes.current.get(route.key)!.node,
+          node: view.node,
           title:
             typeof options.headerTitle === 'string'
               ? options.headerTitle
@@ -1294,8 +1321,8 @@ export function UIKitStack({
     colors,
     fonts,
     largeTitleClassName,
-    heights,
-    headerFrames,
+    frames,
+    frameRevision,
     headers,
     presentations,
     zoom,
@@ -1365,13 +1392,8 @@ export function UIKitStack({
               if (value) headerViews.current.set(id, value)
               else headerViews.current.delete(id)
             }}
-            measured={(frame) =>
-              setHeaderFrames((previous) =>
-                previous[id]?.width === frame.width &&
-                previous[id]?.height === frame.height
-                  ? previous
-                  : { ...previous, [id]: { width: frame.width, height: frame.height } },
-              )
+            measured={({ width, height }) =>
+              measure(headerViews.current.get(id), height, width)
             }
           >
             {children}
@@ -1380,7 +1402,7 @@ export function UIKitStack({
       })
     }
     return nodes
-  }, [headers, interactiveKeys, screens.retained])
+  }, [headers, interactiveKeys, measure, screens.retained])
   return (
     <NativeContainer
       ref={host}
@@ -1447,12 +1469,7 @@ export function UIKitStack({
                 ? nativePresentation(descriptor.options)
                 : presentations[index]
             }
-            measured={(height) => {
-              if (descriptor.options.sheetAllowedDetents === 'fitToContents')
-                setHeights((previous) =>
-                  previous[key] === height ? previous : { ...previous, [key]: height },
-                )
-            }}
+            measured={(height) => measure(routes.current.get(key), height)}
             instance={(value) => {
               if (value) routes.current.set(key, value)
               else routes.current.delete(key)

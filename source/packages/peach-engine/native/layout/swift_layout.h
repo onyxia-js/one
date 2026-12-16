@@ -4,6 +4,7 @@
 // the leaf measures and where frames are written.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -51,13 +52,22 @@ enum Kind : uint8_t {
   kWindowRoot = 19,
   kListRow = 20,
   kUIKitHosting = 21,
-  kKindCount = 22,
+  kMultiDatePicker = 22,
+  kKindCount = 23,
 };
 
 // whether the host lays out the node's children, as it does a leaf's
 inline bool hostLaysOutChildren(uint8_t kind) {
-  return kind == kLeaf || kind == kShape || kind == kCircle;
+  return kind == kLeaf || kind == kShape || kind == kCircle || kind == kMultiDatePicker;
 }
+
+// the five-row grid uses the same pixel-rounded height in the proposal and the controller.
+struct CalendarGrid {
+  static constexpr double maxWidth = 391, chromeHeight = 286.0 / 3, margin = 8;
+  static double rowsHeight(double width, double scale) {
+    return std::round(std::clamp(width, 280.0, maxWidth) * (5.0 / 7) * scale) / scale;
+  }
+};
 
 // a node's parameters, in the order its modifiers wrap its content:
 // content, padding, flexible frame, fixed frame, fixedSize
@@ -112,6 +122,8 @@ enum Param : uint8_t {
   kContainerSpacing,
   kLazyContent,  // 1 for a lazy stack or a list, which instantiates no children when it has no room
   kListSectionSafeAreaEdges,
+  kSafeAreaBarCount,  // positive for bars before the content, negative for bars after it
+  kSafeAreaPadding,
   kParamCount,
 };
 
@@ -160,13 +172,17 @@ struct Cache {
   };
   Proposal proposals[kCacheEntries];
   Size sizes[kCacheEntries];
+  Proposal contentProposals[4];
+  Size contentSizes[4];
   uint8_t count = 0;
   uint8_t next = 0;
+  uint8_t contentCount = 0;
+  uint8_t contentNext = 0;
   uint8_t guides = 0xff;
   ListMargins listMargins;
   Size container{NAN, NAN};
   PlacedState placed;
-  void clear() { count = next = 0; guides = 0xff; placed.valid = false; }
+  void clear() { count = next = contentCount = contentNext = 0; guides = 0xff; placed.valid = false; }
 };
 
 struct GridTrack {
@@ -188,6 +204,10 @@ struct CustomPlacementSink {
 
 struct Padding {
   double top = NAN, leading = NAN, bottom = NAN, trailing = NAN;
+};
+
+struct TextSpacing {
+  double top = NAN, bottom = NAN, leading = NAN;
 };
 
 class Tree {
@@ -215,6 +235,7 @@ class Tree {
   // a leaf's first text line guide; NaN when it has no guide
   virtual double firstLineCenter(int32_t node, Proposal proposal) = 0;
   virtual Baselines textBaselines(int32_t node, Proposal proposal) = 0;
+  virtual TextSpacing hostTextSpacing(int32_t, bool) { return {}; }
   virtual Cache& cache(int32_t node) = 0;
   virtual bool canSkipCleanPlacement(int32_t) { return false; }
   virtual double placementScale(int32_t) { return 0; }

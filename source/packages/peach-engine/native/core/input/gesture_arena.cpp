@@ -24,6 +24,7 @@ enum Timer : int {
 };
 
 constexpr double kWheelPinchZoomRate = 0.01;
+constexpr double kWheelEndMs = 140.0;
 
 // avoids pulling musl libm exp (~3 KB brotli) into standalone gestures.wasm; accurate to <1e-9
 double wheel_exp(double x) {
@@ -2386,10 +2387,13 @@ void Arena::two_touch(Recognizer& r, const PointerEvent& event, Phase phase) {
     r.focal_y = fy;
   };
   if (!r.anchored) {
-    PointerEvent focal = event;
-    focal.x = fx;
-    focal.y = fy;
-    if (!contains(r, focal)) return;
+    const auto in_bounds = [&](double px, double py) {
+      PointerEvent point = event;
+      point.x = px;
+      point.y = py;
+      return contains(r, point);
+    };
+    if (!in_bounds(fx, fy) && !in_bounds(a->x, a->y) && !in_bounds(b->x, b->y)) return;
     r.anchored = true;
     r.touch_a = a->id;
     r.touch_b = b->id;

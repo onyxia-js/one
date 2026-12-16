@@ -103,7 +103,7 @@ struct BitmapContents {
   uint32_t bitmap;
   ContentsMode mode;
   double scale;
-  double slice[4]; // unit x, y, width, height for a contents center or source rect
+  double slice[4]; // tile insets in points (left, top, right, bottom), otherwise a unit rect
   double tint[4];
   double multiplier[4];
 };
@@ -127,7 +127,7 @@ struct PanSample {
 enum class Input : uint32_t {
   touch, pan, beginDrag, scroll, endDrag, rest, zoom, editor, momentumBegin, scrollToTop, action,
   scrollPhaseChange, accessibilityEnabled, devicePose, keyboardPresentation = 14,
-  flushTouchMoves = 17, geometryChanges,
+  flushTouchMoves = 17, geometryChanges, scrollTarget,
 };
 static_assert(static_cast<uint32_t>(Input::action) == 10);
 static_assert(static_cast<uint32_t>(Input::accessibilityEnabled) == 12);
@@ -239,7 +239,7 @@ peach_status stageLongPressSlot(peach_txn* txn, peach_node node, LongPressSlot g
 peach_status stageInputTarget(peach_txn* txn, peach_node node, InputTarget target);
 peach_status stageSizeEvent(peach_txn* txn, peach_node node, EventSlot event);
 bool sizeChanged(peach_node node, double width, double height);
-void deliverSizeEvent(peach_node node);
+void deliverSizeEvents(std::span<const peach_node> nodes);
 peach_status stageTextInput(peach_txn* txn, peach_node node, uint32_t fieldCount,
                            std::span<const uint8_t> record);
 peach_status stagePath(peach_txn* txn, peach_node node, std::span<const uint8_t> payload);

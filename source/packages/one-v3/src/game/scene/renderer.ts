@@ -1,7 +1,14 @@
 import tgpu from 'typegpu'
 import * as d from 'typegpu/data'
 import { gpuDevice } from '../../platform/gpuDevice'
-import { markUploaded, onAssetEvict, recordOf, touchAsset } from '../assets'
+import {
+  markUploaded,
+  onAssetEvict,
+  recordOf,
+  scheduleNotify,
+  touchAsset,
+} from '../assets'
+import { referencedAsset, type World } from '../world'
 import {
   AmbientOcclusion,
   AreaLight,
@@ -33,7 +40,6 @@ import {
   VertexOutput,
 } from './surface'
 import { billboardBit, entityIndexMask } from './visibility'
-import type { World } from '../world'
 import type { ambientOcclusionGpu } from './ambientOcclusionGpu'
 import type { EffectGpu } from './effectGpu'
 import type { EnvironmentGpu } from './environmentGpu'
@@ -332,6 +338,14 @@ fn distributionGGX(ndh: f32, roughness: f32) -> f32 {
   return a2 / (PI * d * d);
 }
 
+// geometric specular antialiasing (Kaplanyan et al. 2016, as Filament does it):
+// a normal that turns faster than a pixel widens the lobe, so thin curved
+// highlights stop breaking into stair steps
+fn filteredRoughness(roughness: f32, kernel: f32) -> f32 {
+  let a = roughness * roughness;
+  return sqrt(sqrt(clamp(a * a + kernel, 0.0, 1.0)));
+}
+
 fn geometrySchlickGGX(ndv: f32, roughness: f32) -> f32 {
   let r = roughness + 1.0;
   let k = (r * r) / 8.0;
@@ -508,6 +522,10 @@ fn finish(rgb: vec3f, world: vec3f) -> vec3f {
   let view = normalize(eyePosition() - in.world);
   let screen = (in.clip.xy - frame.viewportOrigin.xy) / max(vec2f(frame.clusterParams.w, frame.viewportParams.x), vec2f(1.0));
   let surf = evalSurface(in, n, view, screen);
+  let sn = normalize(surf.normal);
+  let du = dpdx(sn);
+  let dv = dpdy(sn);
+  let normalKernel = min(0.3 * (dot(du, du) + dot(dv, dv)), 0.2);
   if (matUniform.pbr.z > 0.5 && surf.color.a < matUniform.emissive.w) { discard; }
   if (reflectionPass && in.world.y < frame.skyGround.w) { discard; }
   if (matUniform.pbr.w > 0.5) { return vec4f(surf.color.rgb * surf.color.a, surf.color.a); }
@@ -515,10 +533,9 @@ fn finish(rgb: vec3f, world: vec3f) -> vec3f {
   transmissionBase = surf.color.rgb;
   transmissionRoughness = surf.roughness;
   let albedo = surf.color.rgb * (1.0 - matUniform.layers.x);
-  let sn = normalize(surf.normal);
-  let roughness = clamp(surf.roughness, 0.04, 1.0);
+  let roughness = filteredRoughness(clamp(surf.roughness, 0.04, 1.0), normalKernel);
   let coat = matUniform.layers.w;
-  let coatRoughness = clamp(matUniform.mapParams.z, 0.04, 1.0);
+  let coatRoughness = filteredRoughness(clamp(matUniform.mapParams.z, 0.04, 1.0), normalKernel);
   var coated = vec3f(0.0);
   let metalness = clamp(surf.metalness, 0.0, 1.0);
   let receivesShadow = (in.entityFlags & ${noShadowReceiveBit}u) == 0u;
@@ -857,7 +874,18 @@ fn shade(rgb: vec3f, alpha: f32, in: VertexOut, normal: vec3f, view: vec3f) -> v
   if (sight > 82.0) {
     lit = mix(lit, skyInAir(-view), smoothstep(82.0, 165.0, sight));
   }
-  let caps = vec3f(0.48, 0.54, 0.52) * (0.75 + 0.28 * max(0.0, sea.normal.y)) * scale;
+  // foam is a rough white surface, lit by the sky and the sun like any other, so it dims at night
+  var foamLight = select(
+    frame.ambient.rgb,
+    mix(frame.skyGround.rgb, frame.skyZenith.rgb, sea.normal.y * 0.5 + 0.5) * frame.ambient.rgb,
+    frame.viewportParams.w > 0.5,
+  ) * frame.ambient.w;
+  if (u32(frame.renderParams.z) > 0u) {
+    let sun = frame.dirLights[0];
+    foamLight += sun.colorAngular.rgb * sun.dirIlluminance.w
+      * max(0.0, dot(sea.normal, sun.dirIlluminance.xyz)) * sampleDirectionalShadow(in.world, sea.normal);
+  }
+  let caps = vec3f(0.36, 0.4, 0.39) * foamLight / PI;
   let whitecaps = mix(lit, caps, clamp(sea.foam, 0.0, 1.0) * 0.67 * (1.0 - smoothstep(49.0, 135.0, sight)));
   let surface = liquidSurface(vec4f(whitecaps / scale, 1.0), in.world, sea.normal, view, frame.camera.w, depth);
   return vec4f(surface.rgb * scale, surface.a);
@@ -908,6 +936,7 @@ type CoreMsaaPipelines = {
 }
 
 type RendererDeviceCache = {
+  renderers: Set<Renderer>
   shaderModules: Map<string, GPUShaderModule>
   sharedLayout: GPUBindGroupLayout
   batchLayout: GPUBindGroupLayout
@@ -1050,6 +1079,7 @@ function getRendererDeviceCache(device: GPUDevice): RendererDeviceCache {
     usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   })
   const cache: RendererDeviceCache = {
+    renderers: new Set(),
     shaderModules: new Map(),
     sharedLayout,
     batchLayout,
@@ -1072,6 +1102,11 @@ function getRendererDeviceCache(device: GPUDevice): RendererDeviceCache {
     coreMsaa: new Map(),
     displayLayers: new Map(),
   }
+  void device.lost.then((info) => {
+    if (info.reason === 'destroyed') return
+    for (const renderer of cache.renderers)
+      renderer.onError(new Error(`WebGPU device lost: ${info.message}`))
+  })
   rendererDeviceCaches.set(device, cache)
   return cache
 }
@@ -1403,6 +1438,7 @@ export class Renderer {
   private reflectionSky?: GPURenderPipeline
 
   private post!: PostStack
+  private loadingPost!: Promise<void>
   private ocean?: OceanWaves
   private oceanSurface?: ReturnType<typeof createOceanSurface>
   private backing?: ReturnType<PostStack['createTargets']>
@@ -1441,53 +1477,61 @@ export class Renderer {
   private readonly meshBuffers = new Map<number, MeshGpu>()
   private readonly materialGpus = new Map<number, MaterialGpu>()
   private readonly unsubEvict: () => void
+  private readonly unsubAsset: () => void
   private quality: ResolvedQuality
 
-  static async create(world: World, qualityInput?: Quality): Promise<Renderer> {
+  static async requestDevice() {
     if (!navigator.gpu) throw new Error('WebGPU is not available in this browser')
     const device = await gpuDevice(navigator.gpu)
     if (!device) throw new Error('No WebGPU adapter is available')
+    return device
+  }
+
+  static async create(
+    world: World,
+    device: GPUDevice,
+    qualityInput?: Quality,
+  ): Promise<Renderer> {
     const format = navigator.gpu.getPreferredCanvasFormat()
     const q = resolveQuality(qualityInput)
     const renderer = new Renderer(device, q, format, world)
-    void device.lost.then((info) => {
-      if (info.reason !== 'destroyed' && !renderer.disposed)
-        renderer.onError(new Error(`WebGPU device lost: ${info.message}`))
-    })
-    world.forEachReferencedAsset((id) => renderer.requestAsset(id))
-    renderer.reflectionsEnabled = world.count(PlanarReflection) > 0
-    for (const row of world.query(ColorGrade)) {
-      const { lut } = row.get(ColorGrade)
-      if (lut) renderer.lutIds.add(lut)
-    }
-    const needsDisplayLayer = Array.from(renderer.nativeAssetIds).some(
-      (id) =>
-        recordOf(id)?.kind === 'material' &&
-        renderMaterial(id)?.value.tonemapped === false,
-    )
+    renderer.deviceCache.renderers.add(renderer)
     try {
-      await Promise.all([
+      world.forEachReferencedAsset((id) => renderer.requestAsset(id))
+      renderer.reflectionsEnabled = world.count(PlanarReflection) > 0
+      for (const row of world.query(ColorGrade)) {
+        const { lut } = row.get(ColorGrade)
+        if (lut) renderer.lutIds.add(lut)
+      }
+      const needsDisplayLayer = Array.from(renderer.nativeAssetIds).some(
+        (id) =>
+          recordOf(id)?.kind === 'material' &&
+          renderMaterial(id)?.value.tonemapped === false,
+      )
+      const lighting = Promise.all([
         (world.count(Skybox) ||
           world.count(Atmosphere) ||
           world.count(ReflectionProbe)) &&
           renderer.loadEnvironment(),
         world.count(AreaLight) && renderer.loadAreaLights(),
       ])
-      const [post] = await Promise.all([
-        PostStack.create(device, format),
-        renderer.prepareMaterials(),
-        renderer.prepareCorePipelines(),
+      renderer.loadingPost = PostStack.create(device, format).then((stack) => {
+        if (renderer.disposed) return stack.dispose()
+        renderer.post = stack
+      })
+      // only motion blur adds a post pass to the material pipelines.
+      const motion = world.count(MotionBlur) && renderer.loadLens('motionBlur')
+      await Promise.all([
+        renderer.loadingPost,
+        renderer.needsOutputs && renderer.loadOutputs(),
+        renderer.effectIds.size && renderer.loadEffects(),
+        world.count(DepthOfField) && renderer.loadLens('depthOfField'),
+        lighting.then(() => renderer.prepareCorePipelines()),
+        Promise.all([lighting, motion]).then(() => renderer.prepareMaterials()),
         needsDisplayLayer && renderer.loadDisplayLayer(),
         renderer.lutIds.size && renderer.loadTextures(),
         world.count(AmbientOcclusion) && renderer.loadDepthOverlay('ao'),
         world.count(VolumetricFog) && renderer.loadDepthOverlay('volumetricFog'),
-      ])
-      renderer.post = post
-      await Promise.all([
-        renderer.needsOutputs && renderer.loadOutputs(),
-        renderer.effectIds.size && renderer.loadEffects(),
-        world.count(DepthOfField) && renderer.loadLens('depthOfField'),
-        world.count(MotionBlur) && renderer.loadLens('motionBlur'),
       ])
       return renderer
     } catch (error) {
@@ -1543,6 +1587,9 @@ export class Renderer {
     this.clusterIndicesBuffer = device.createBuffer({
       size: CLUSTER_COUNT * q.lightsPerCluster * 4,
       usage: GPUBufferUsage.STORAGE,
+    })
+    this.unsubAsset = this.world.listen(referencedAsset, (id) => {
+      if (this.requestAsset(id)) scheduleNotify()
     })
     this.unsubEvict = onAssetEvict((rec) => {
       if (rec.kind === 'renderTarget') {
@@ -2086,7 +2133,7 @@ export class Renderer {
             ? this.compileParticleAsync(asset.value.particles.compute)
             : undefined,
         ])
-        if (renderMaterial(id)?.version === asset.version)
+        if (!this.disposed && renderMaterial(id)?.version === asset.version)
           this.installMaterialGpu(
             asset,
             pipelines,
@@ -2439,6 +2486,7 @@ export class Renderer {
     return (this.loadingOutputs ??= Promise.all([
       import('./renderTargetGpu'),
       this.world.nativeWorld?.(6, 1),
+      this.loadingPost,
     ]).then(([{ RenderTargetGpu }]) => {
       if (!this.disposed)
         this.outputs = new RenderTargetGpu(this.device, this.post, this.msaaCount)
@@ -2471,6 +2519,7 @@ export class Renderer {
     return (this.loadingEffects ??= Promise.all([
       import('./effectGpu'),
       this.world.nativeWorld?.(6, 1),
+      this.loadingPost,
     ]).then(async ([{ EffectGpu }]) => {
       if (this.disposed) return
       const effects = await EffectGpu.create(
@@ -2783,7 +2832,9 @@ export class Renderer {
 
   dispose() {
     this.disposed = true
+    this.deviceCache.renderers.delete(this)
     this.unsubEvict()
+    this.unsubAsset()
     this.textures?.uploads.dispose()
     for (const b of [
       this.frameBuffer,
