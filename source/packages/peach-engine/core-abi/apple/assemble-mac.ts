@@ -80,8 +80,6 @@ export async function assembleInstalledMacApp({
     app.options.nativeCompiler,
     graph.nitroPackages,
   )
-  if (nitroModules.size || graph.swiftPackages.length)
-    runtime.requireCompileKitToolchain()
   requireRuntimeCapabilities(graph)
   const kit = runtime.compileKit
   if (!runtime.swiftPackageLibrary || !kit)
@@ -92,7 +90,7 @@ export async function assembleInstalledMacApp({
     bunCompiler: runtime.compiler,
     engineObject: runtime.engineObject,
     sdkPath: runtime.sdkPath,
-    development: devURL !== null,
+    developmentEntry: devURL ? runtime.hostScript : undefined,
     keepNames: !release,
   })
   const nitroInputs = await compileMacNitroPackages(

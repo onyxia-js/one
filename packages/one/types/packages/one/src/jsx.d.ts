@@ -14,7 +14,7 @@ import type { DOM } from "./dom/portableDom.js"
 export type CSSProperties = {
   [Property in CSSProperty]?: Property extends keyof ReactCSS
     ? ReactCSS[Property]
-    : string | number
+    : string | number | undefined
 } & { [property: `--${string}`]: string | number | undefined }
 
 declare global {
@@ -22,6 +22,9 @@ declare global {
   // part props to what every One platform supports; web programs keep full DOM
   // and CSS types
   interface OneStyleEnvironment {}
+  // lib.dom fills these in; a program without it still compiles the web branches below
+  interface HTMLElementTagNameMap {}
+  interface SVGElementTagNameMap {}
 }
 
 // the CSS properties style() accepts in this program
@@ -79,7 +82,7 @@ type Payload<Name> =
 type Events<Tag> = {
   [Name in Extract<Attribute, `on${string}`>]?: Handler<EventElement<Tag>, Payload<Name> & (
     Name extends 'onChange' | 'onChangeCapture' ? { readonly target: EventElement<Tag> } : unknown
-  )>
+  )> | undefined
 }
 
 type HostProps<Tag extends HTMLTag | SVGTag> =
@@ -89,10 +92,10 @@ type HostProps<Tag extends HTMLTag | SVGTag> =
   Pick<AriaAttributes, Extract<Attribute, keyof AriaAttributes>> &
   DataAttributes & Events<Tag> & {
     children?: ReactNode
-    key?: Key | null
-    ref?: Ref<RefElement<Tag>>
-    style?: StyleCSSProperties
-    motion?: MotionStyle
+    key?: Key | null | undefined
+    ref?: Ref<RefElement<Tag>> | undefined
+    style?: StyleCSSProperties | undefined
+    motion?: MotionStyle | undefined
   }
 
 // the base element props One UI parts accept: portable attributes and events
@@ -104,15 +107,15 @@ export type PartElementProps = OneStyleEnvironment extends { portable: true }
     Pick<AriaAttributes, Extract<Attribute, keyof AriaAttributes>> &
     DataAttributes & Events<string> & {
       children?: ReactNode
-      ref?: Ref<DOM.Element>
-      style?: StyleCSSProperties
-      motion?: MotionStyle
+      ref?: Ref<DOM.Element> | undefined
+      style?: StyleCSSProperties | undefined
+      motion?: MotionStyle | undefined
     }
   : Omit<AllHTMLAttributes<HTMLElement>, 'style'> &
     DataAttributes & {
-      ref?: Ref<HTMLElement>
-      style?: StyleCSSProperties
-      motion?: MotionStyle
+      ref?: Ref<HTMLElement> | undefined
+      style?: StyleCSSProperties | undefined
+      motion?: MotionStyle | undefined
     }
 
 export namespace JSX {
