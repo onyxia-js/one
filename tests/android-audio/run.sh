@@ -15,7 +15,7 @@ mkdir -p "$work/host" "$work/test"
 
 javac -cp "$android_jar" -d "$work/host" \
   "$repo/source/packages/peach-engine/core-abi/android/PeachAudio.java" \
-  "$repo/source/packages/peach-engine/core-abi/android/PeachAudioService.java"
+  "$repo/source/packages/peach-engine/core-abi/android/PeachForegroundService.java"
 javac -cp "$work/host:$android_jar" -d "$work/test" \
   "$repo/tests/android-audio/stubs/android/app/Activity.java" \
   "$repo/tests/android-audio/stubs/android/content/Context.java" \
