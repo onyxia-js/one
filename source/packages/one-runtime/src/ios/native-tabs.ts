@@ -24,75 +24,83 @@ import type { ColorValue, Host, Screen, TabIcon } from './nativeTabsContract'
 export const RNSTabsHostIOS = 'RNSTabsHostIOS'
 export const RNSTabsScreenIOS = 'RNSTabsScreenIOS'
 export const OneTabIcon = 'OneTabIcon'
+export const OneTabBar = 'OneTabBar'
 
-const hostProps = new Set([
-  'style',
-  'children',
-  'navStateRequest',
-  'rejectStaleNavStateUpdates',
-  'onTabSelected',
-  'onTabSelectionRejected',
-  'onTabSelectionPrevented',
-  'onMoreTabSelected',
-  'onTabAccessoryEnvironment',
-  'tabBarHidden',
-  'nativeContainerBackgroundColor',
-  'colorScheme',
-  'layoutDirection',
-  'tabBarHiddenAnimationEnabled',
-  'tabBarTintColor',
-  'tabBarMinimizeBehavior',
-  'tabBarControllerMode',
-  'tabBarSidebarPreferredPlacement',
-  'bottomAccessoryHidden',
-  'prominentScreenKey',
-  'transitioningDelegate',
-  'customizationIdentifier',
-  'nativeDefaults',
-])
+// keyed by the props types, so a name they gain or lose without a host here fails to compile
+const hostProps = new Set(
+  Object.keys({
+    style: true,
+    children: true,
+    navStateRequest: true,
+    rejectStaleNavStateUpdates: true,
+    onTabSelected: true,
+    onTabSelectionRejected: true,
+    onTabSelectionPrevented: true,
+    onMoreTabSelected: true,
+    onTabAccessoryEnvironment: true,
+    tabBarHidden: true,
+    nativeContainerBackgroundColor: true,
+    colorScheme: true,
+    layoutDirection: true,
+    tabBarHiddenAnimationEnabled: true,
+    tabBarTintColor: true,
+    tabBarMinimizeBehavior: true,
+    tabBarControllerMode: true,
+    tabBarSidebarPreferredPlacement: true,
+    bottomAccessoryHidden: true,
+    prominentScreenKey: true,
+    transitioningDelegate: true,
+    customizationIdentifier: true,
+    compactTabIdentifiers: true,
+    nativeDefaults: true,
+  } satisfies Record<keyof Host, true>),
+)
 
-const screenProps = new Set([
-  'style',
-  'pointerEvents',
-  'children',
-  'collapsable',
-  'onWillAppear',
-  'onDidAppear',
-  'onWillDisappear',
-  'onDidDisappear',
-  'screenKey',
-  'preventNativeSelection',
-  'title',
-  'badgeValue',
-  'orientation',
-  'tabBarItemTestID',
-  'tabBarItemAccessibilityLabel',
-  'specialEffects',
-  'isTitleUndefined',
-  'systemItem',
-  'tabRole',
-  'group',
-  'placement',
-  'allowsHiding',
-  'automaticallyActivatesSearch',
-  'tabBarHidden',
-  'tabBarHiddenAnimationEnabled',
-  'hasBottomAccessory',
-  'standardAppearance',
-  'scrollEdgeAppearance',
-  'iconType',
-  'iconSymbolRenderingMode',
-  'iconResourceName',
-  'iconImageSource',
-  'iconImageRenderingMode',
-  'selectedIconType',
-  'selectedIconSymbolRenderingMode',
-  'selectedIconResourceName',
-  'selectedIconImageSource',
-  'selectedIconImageRenderingMode',
-  'overrideScrollViewContentInsetAdjustmentBehavior',
-  'userInterfaceStyle',
-])
+const screenProps = new Set(
+  Object.keys({
+    style: true,
+    pointerEvents: true,
+    children: true,
+    collapsable: true,
+    onWillAppear: true,
+    onDidAppear: true,
+    onWillDisappear: true,
+    onDidDisappear: true,
+    screenKey: true,
+    preventNativeSelection: true,
+    title: true,
+    badgeValue: true,
+    orientation: true,
+    tabBarItemTestID: true,
+    tabBarItemAccessibilityLabel: true,
+    specialEffects: true,
+    isTitleUndefined: true,
+    systemItem: true,
+    tabRole: true,
+    group: true,
+    placement: true,
+    allowsHiding: true,
+    automaticallyActivatesSearch: true,
+    tabBarHidden: true,
+    tabBarHiddenAnimationEnabled: true,
+    tabBarHiddenTransition: true,
+    hasBottomAccessory: true,
+    standardAppearance: true,
+    scrollEdgeAppearance: true,
+    iconType: true,
+    iconSymbolRenderingMode: true,
+    iconResourceName: true,
+    iconImageSource: true,
+    iconImageRenderingMode: true,
+    selectedIconType: true,
+    selectedIconSymbolRenderingMode: true,
+    selectedIconResourceName: true,
+    selectedIconImageSource: true,
+    selectedIconImageRenderingMode: true,
+    overrideScrollViewContentInsetAdjustmentBehavior: true,
+    userInterfaceStyle: true,
+  } satisfies Record<keyof Screen | 'children', true>),
+)
 
 // a host type's props carry the element's ref
 function supported(props: object, names: Set<string>, component: string) {
@@ -116,6 +124,7 @@ function tabsSpec(
   screens: readonly { node: number; screen: Screen }[],
   icons: readonly { node: number; icon: TabIcon }[],
   accessory: number | undefined,
+  bar: number | undefined,
   { processColor, resolveImage }: BarAppearance,
 ): RecordValue<typeof TABS> {
   const iconNode = (key: string, selected: boolean) =>
@@ -134,6 +143,7 @@ function tabsSpec(
     mode: host.tabBarControllerMode,
     sidebarPlacement: host.tabBarSidebarPreferredPlacement,
     accessory,
+    bar,
     transitioningDelegate: host.transitioningDelegate,
     customizationIdentifier: host.customizationIdentifier,
     compactTabIdentifiers: host.compactTabIdentifiers,
@@ -160,6 +170,7 @@ function tabsSpec(
         searchAutoFocus: screen.automaticallyActivatesSearch,
         tabBarHidden: screen.tabBarHidden,
         tabBarHiddenAnimationEnabled: screen.tabBarHiddenAnimationEnabled,
+        hiddenTransition: screen.tabBarHiddenTransition,
         hasBottomAccessory: screen.hasBottomAccessory,
         icon: tabIcon(
           screen.iconType,
@@ -265,12 +276,22 @@ function tabsHost(appearance: BarAppearance) {
       const host = hostOf(props)
       const accessory = host.bottomAccessoryHidden
         ? undefined
-        : children.find(({ type }) => type !== RNSTabsScreenIOS && type !== OneTabIcon)
-            ?.node
+        : children.find(
+            ({ type }) =>
+              type !== RNSTabsScreenIOS && type !== OneTabIcon && type !== OneTabBar,
+          )?.node
+      const bar = children.find(({ type }) => type === OneTabBar)?.node
       return new ContainerRecord(ContainerKind.tabs)
         .write(
           TABS,
-          tabsSpec(host, screens(children), tabIcons(children), accessory, appearance),
+          tabsSpec(
+            host,
+            screens(children),
+            tabIcons(children),
+            accessory,
+            bar,
+            appearance,
+          ),
         )
         .bytes()
     },
@@ -321,6 +342,13 @@ registerContainerPart(OneTabIcon, {
     if (!isTabIcon(props))
       throw new Error('OneTabIcon requires a screenKey, selected and size')
     return { rnStyle: { position: 'absolute', width: props.size, height: props.size } }
+  },
+})
+
+// a layout's own tab bar, which the tabs place where the system bar would be
+registerContainerPart(OneTabBar, {
+  box() {
+    return { rnStyle: { position: 'absolute', left: 0, right: 0, bottom: 0 } }
   },
 })
 

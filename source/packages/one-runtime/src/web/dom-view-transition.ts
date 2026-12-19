@@ -1,5 +1,5 @@
-import { PeachRange, type PeachSelection } from '../core/web/dom-selection'
 import { DOMList } from '../core/web/dom-list'
+import { PeachRange, type PeachSelection } from '../core/web/dom-selection'
 import type { PeachInstance } from './react-client'
 
 export const enum ViewTransitionStage {
@@ -21,6 +21,7 @@ export type ViewTransitionUpdate =
   | { update?: UpdateCallback; types?: string[] }
 
 export type PeachDocument = {
+  readonly defaultView: object
   startViewTransition(update?: ViewTransitionUpdate): PeachViewTransition
   getSelection(): PeachSelection
   createRange(): PeachRange
@@ -122,11 +123,15 @@ export function createPeachDocument(
   runUpdate: (update: UpdateCallback) => unknown,
   flush: () => void,
   selection: PeachSelection,
+  defaultView: () => object,
   select: (selector: string) => PeachInstance[],
 ): { document: PeachDocument; skip: () => void } {
   const { startViewTransition, skip } = createViewTransitions(capture, runUpdate, flush)
   return {
     document: {
+      get defaultView() {
+        return defaultView()
+      },
       getSelection: () => selection,
       createRange: () => new PeachRange(),
       querySelector: (selector) => select(selector)[0] ?? null,

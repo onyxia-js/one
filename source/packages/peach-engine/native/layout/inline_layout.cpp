@@ -36,8 +36,6 @@ using peach_block::InlineLines;
 using peach_block::InlineRect;
 using peach_block::join;
 
-// a box's rounded font ascent and descent, its content area, and its used
-// line height
 struct FontBox {
   double ascent = 0;
   double descent = 0;
@@ -47,6 +45,11 @@ struct FontBox {
   double rawAscent = 0;
   double fontHeight = 0;
   double tightAscentOffset = 0;
+  double baselineScale = 0;
+
+  double paintBaseline(double y) const {
+    return baselineScale > 0 ? std::ceil(y * baselineScale) / baselineScale : y + tightAscentOffset;
+  }
 };
 
 // a box's height above and below the baseline with its half leading
@@ -71,7 +74,7 @@ bool sameFace(const Face& a, const Face& b) {
     return std::tie(face.fontSize, face.weight, face.italic, face.textTransform, face.fontVariant,
         face.letterSpacing, face.wordSpacing, face.textIndent.unit, face.verticalAlign,
         face.verticalOffset, face.whiteSpace, face.align, face.alignLast, face.clips, face.ellipsizes,
-        face.floorTightAscent, face.leadingAbove, face.deviceScale, face.wrapStyle, face.hyphens,
+        face.iosMetrics, face.leadingAbove, face.deviceScale, face.wrapStyle, face.hyphens,
         face.lineClamp, face.wordBreak, face.overflowWrap, face.families);
   };
   const auto sameLength = [](double x, double y) {
@@ -1116,7 +1119,6 @@ class Paragraphs final : public Engine {
     }
     InlineParagraph& paragraph = *built.paragraph;
     const bool bounded = std::isfinite(width);
-    const FontBox rootBox = fontBox(container, rootFace);
     STArray<4, FontBox> boxes;
     STArray<5, AlignmentBox> alignments;
     STArray<4, uint8_t> whiteSpace;
@@ -1131,28 +1133,42 @@ class Paragraphs final : public Engine {
       box.lineHeight = font.lineHeight;
       box.extent = own;
     };
-    configure(alignments[0], rootFace, rootBox, extent(rootBox));
-    STArray<4, int32_t> parents{0};
-    for (size_t i = 0; i < count; ++i) {
-      const auto& item = items[i];
-      alignments[i + 1].parent = parents.back();
-      if (item.kind == InlineItem::kClose) {
-        if (parents.size() > 1) parents.pop_back();
-        continue;
+    // fractional keeps ios natural font metrics; otherwise each face keeps its
+    // rounded ascent and descent
+    const auto metricsFace = [](const Face& face, bool fractional, Face& storage) -> const Face& {
+      if (fractional || !face.iosMetrics) return face;
+      storage = face;
+      storage.iosMetrics = false;
+      return storage;
+    };
+    const auto configureBoxes = [&](bool fractional) {
+      Face rootMetrics;
+      const Face& root = metricsFace(rootFace, fractional, rootMetrics);
+      const FontBox rootFont = fontBox(container, root);
+      configure(alignments[0], root, rootFont, extent(rootFont));
+      STArray<4, int32_t> parents{0};
+      for (size_t i = 0; i < count; ++i) {
+        const auto& item = items[i];
+        alignments[i + 1].parent = parents.back();
+        if (item.kind == InlineItem::kClose) {
+          if (parents.size() > 1) parents.pop_back();
+          continue;
+        }
+        if (item.kind == InlineItem::kFloat) continue;
+        Face storage, metrics;
+        const Face& face = metricsFace(this->face(item.node, storage), fractional, metrics);
+        whiteSpace[i] = face.whiteSpace;
+        boxes[i] = fontBox(item.node, face);
+        configure(alignments[i + 1], face, boxes[i], item.kind == InlineItem::kAtomicInline
+            ? Extent{item.ascent, item.descent} : extent(boxes[i]));
+        if (item.kind != InlineItem::kRun && !item.anonymousTable) {
+          alignments[i + 1].align = face.verticalAlign;
+          alignments[i + 1].value = face.verticalOffset;
+        }
+        if (item.kind == InlineItem::kOpen) parents.push_back(static_cast<int32_t>(i + 1));
       }
-      if (item.kind == InlineItem::kFloat) continue;
-      Face storage;
-      const Face& face = this->face(item.node, storage);
-      whiteSpace[i] = face.whiteSpace;
-      boxes[i] = fontBox(item.node, face);
-      configure(alignments[i + 1], face, boxes[i], item.kind == InlineItem::kAtomicInline
-          ? Extent{item.ascent, item.descent} : extent(boxes[i]));
-      if (item.kind != InlineItem::kRun && !item.anonymousTable) {
-        alignments[i + 1].align = face.verticalAlign;
-        alignments[i + 1].value = face.verticalOffset;
-      }
-      if (item.kind == InlineItem::kOpen) parents.push_back(static_cast<int32_t>(i + 1));
-    }
+    };
+    configureBoxes(true);
     const FittedLines* fitted = constrained ? &built.fitted : nullptr;
     if (constrained && (space || built.width != width || built.indent != indent)) {
       std::vector<LineExtent> extents;
@@ -1214,6 +1230,13 @@ class Paragraphs final : public Engine {
     if (!lineCount) return;
     const bool clamped = rootFace.lineClamp && rootFace.lineClamp < lineCount;
     if (clamped) lineCount = rootFace.lineClamp;
+    // textkit sizes an unclamped single line by its rounded ascent and descent,
+    // and wrapped, clamped or truncated text by its fractional font height
+    // (TESTED: iOS 27 one-line 13pt rows step 27pt under a 12pt gap; a
+    // truncated 16pt title over two clamped 14pt lines fills 53pt)
+    const bool fractional = rootFace.iosMetrics &&
+        (lineCount > 1 || rootFace.lineClamp || rootFace.ellipsizes);
+    if (rootFace.iosMetrics && !fractional) configureBoxes(false);
     const auto visibleEnd = clamped ? static_cast<uint32_t>(metrics[lineCount - 1].fEndIncludingNewline) : UINT_MAX;
     // each line's range, and its end before trailing white space
     STArray<4, uint32_t> lineStart, lineEnd, lineNext;
@@ -1311,6 +1334,8 @@ class Paragraphs final : public Engine {
     }
     out.lines = static_cast<int32_t>(lineCount);
     out.height = fitted && !clamped ? std::max(top, fitted->clearedBottom) : top;
+    if (fractional && std::isnan(rootFace.lineHeight))
+      out.height = std::ceil(out.height * rootFace.deviceScale) / rootFace.deviceScale;
     out.firstBaseline = baseline.front();
     out.lastBaseline = baseline.back();
     if (measure) return;
@@ -1658,7 +1683,7 @@ class Paragraphs final : public Engine {
         }
         if (index != current) {
           current = index;
-          glyphBaseline = itemBaseline(index, line) + boxes[index].tightAscentOffset;
+          glyphBaseline = boxes[index].paintBaseline(itemBaseline(index, line));
           run = &(*glyphs_)[items[index].node];
           run->push_back({info->font, {}, {}, static_cast<float>(glyphBaseline - rect.y)});
           // a glyph usually consumes a byte of its item, so this covers the run's remaining glyphs
@@ -1703,7 +1728,7 @@ class Paragraphs final : public Engine {
       auto& trail = trails[line];
       if (trail.owner == SIZE_MAX || trail.firstClipped) continue;
       const auto& rect = out.rects[trail.owner];
-      const double glyphBaseline = baseline[line] + boxes[trail.owner].tightAscentOffset - rect.y;
+      const double glyphBaseline = boxes[trail.owner].paintBaseline(baseline[line]) - rect.y;
       const double width = trail.native ? trail.native->markerWidth : markerWidth;
       const auto capture = [&](double markerLeft) {
         const size_t start = built.utf8[trail.owner];
@@ -1962,6 +1987,13 @@ class Paragraphs final : public Engine {
       }
     }
     if (!std::isnan(face.lineHeight)) box.lineHeight = snap(face.lineHeight);
+    else if (face.iosMetrics && box.fontHeight > 0) {
+      // textkit keeps fractional font metrics until the paragraph is measured.
+      box.ascent = box.rawAscent;
+      box.descent = box.fontHeight - box.rawAscent;
+      box.lineHeight = box.fontHeight;
+      box.baselineScale = face.deviceScale;
+    }
     const double halfLeading = (face.lineHeight - box.ascent - box.descent) / 2;
     if (face.leadingAbove && box.fontHeight > 0 && !std::isnan(face.lineHeight) &&
         face.lineHeight > box.fontHeight) {
@@ -1972,7 +2004,7 @@ class Paragraphs final : public Engine {
       const double roundedAscent = std::floor(box.rawAscent * scale + 0.5) / scale;
       box.tightAscentOffset =
           (box.lineHeight - ceiledNatural + roundedAscent) - extent(box).above;
-    } else if (face.floorTightAscent && box.fontHeight > 0 && halfLeading >= 0 && halfLeading < 1) {
+    } else if (face.iosMetrics && box.fontHeight > 0 && halfLeading >= 0 && halfLeading < 1) {
       // tight ios css lines floor glyph ascent without changing line box geometry.
       box.tightAscentOffset =
           std::floor(box.rawAscent + (face.lineHeight - box.fontHeight) / 2) - box.ascent;

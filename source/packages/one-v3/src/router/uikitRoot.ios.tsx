@@ -2,6 +2,7 @@ import { BarAppearanceContext } from '@one/runtime/ios/bar-appearance'
 import { NativeSafeAreaProviderHost } from '@one/runtime/ios/native-safe-area'
 import { RNSSplitHost, RNSSplitScreen } from '@one/runtime/ios/native-split-view'
 import {
+  OneTabBar,
   OneTabIcon,
   RNSTabsHostIOS,
   RNSTabsScreenIOS,
@@ -70,7 +71,12 @@ import {
   type ScreenOptions,
 } from './Stack'
 import { StackRouteHeader } from './stackHeader'
-import { resolveTabIcon, tabIconValue } from './tabOptions'
+import {
+  autoTabStackOptionKeys,
+  resolveTabIcon,
+  tabHeaderOptionKeys,
+  tabIconValue,
+} from './tabOptions'
 import { TabsHostContext } from './tabsHostContext'
 import {
   NestedTabStackContext,
@@ -306,82 +312,32 @@ function UIKitStackHost({
   )
 }
 
-const tabHeaderOptionKeys = [
-  'title',
-  'header',
-  'headerTitle',
-  'headerSubtitle',
-  'headerBackground',
-  'headerTitleStyle',
-  'headerTitleAlign',
-  'headerLargeTitleEnabled',
-  'headerLargeTitleStyle',
-  'headerLargeStyle',
-  'headerLargeTitleShadowVisible',
-  'headerLeft',
-  'headerRight',
-  'headerShown',
-  'headerTintColor',
-  'headerStyle',
-  'headerTransparent',
-  'headerBlurEffect',
-  'headerShadowVisible',
-  'headerBackTitle',
-  'headerBackIcon',
-  'headerBackTitleStyle',
-  'headerBackVisible',
-  'headerBackButtonMenuEnabled',
-  'headerBackButtonDisplayMode',
-  'headerNavigationItemStyle',
-  'headerMinimizationBehavior',
-  'headerRestorationBehavior',
-  'safeAreaAdjustment',
-  'headerLeftBackgroundVisible',
-  'headerRightBackgroundVisible',
-  'unstable_headerInsets',
-  'scrollEdgeEffects',
-  'unstable_headerLeftItems',
-  'unstable_headerRightItems',
-  'headerSearchBarOptions',
-]
-
-const autoTabStackOptionKeys = new Set([
-  ...tabHeaderOptionKeys,
-  'contentStyle',
-  'inactive',
-  'statusBarStyle',
-  'statusBarHidden',
-  'statusBarAnimation',
-  'autoHideHomeIndicator',
-  'orientation',
-  'keyboardHandlingEnabled',
-])
+function setOption<Key extends keyof ScreenOptions>(
+  options: ScreenOptions,
+  key: Key,
+  value: ScreenOptions[Key],
+) {
+  if (value === undefined) delete options[key]
+  else options[key] = value
+}
 
 const emptyAdoptedScreens: readonly ScreenEntry[] = []
 
 function withTabRootHeader(screen: ScreenEntry, tab: NestedTabStack): ScreenEntry {
   const options = { ...screen.options }
-  for (const key of tabHeaderOptionKeys) {
-    const value = tab.rootOptions[key]
-    if (value === undefined) delete options[key]
-    else options[key] = value
-  }
+  for (const key of tabHeaderOptionKeys) setOption(options, key, tab.rootOptions[key])
   options.title ??= tab.tabName
   return { ...screen, options }
 }
 
 function autoTabRootOptions(
   tabOptions: ScreenOptions,
-  override?: Record<string, unknown>,
+  override?: ScreenOptions,
 ): ScreenOptions {
   const resolved: ScreenOptions = {}
-  for (const [key, value] of Object.entries(tabOptions)) {
-    if (value !== undefined && autoTabStackOptionKeys.has(key)) resolved[key] = value
-  }
-  if (override) {
-    for (const [key, value] of Object.entries(override)) {
-      if (value !== undefined && autoTabStackOptionKeys.has(key)) resolved[key] = value
-    }
+  for (const key of autoTabStackOptionKeys) {
+    const value = override?.[key]
+    setOption(resolved, key, value === undefined ? tabOptions[key] : value)
   }
   if (resolved.headerShown === undefined) resolved.headerShown = false
   return resolved
@@ -557,20 +513,16 @@ const UIKitTabItem = memo(function UIKitTabItem({
     }
   }, [screen.key, options.tabBarIcon, idleColor, activeColor])
   const repeat = options.tabBarRepeatedPressBehavior
-  const repeatedTabSelection =
-    repeat && typeof repeat === 'object'
-      ? {
-          popToRoot: !('popToTop' in repeat) || repeat.popToTop !== false,
-          scrollToTop: !('scrollToTop' in repeat) || repeat.scrollToTop !== false,
-        }
-      : undefined
+  const repeatedTabSelection = repeat && {
+    popToRoot: repeat.popToTop !== false,
+    scrollToTop: repeat.scrollToTop !== false,
+  }
   const label =
-    typeof options.tabBarLabel === 'string'
-      ? options.tabBarLabel
-      : options.tabBarRole === 'search' ||
-          (options.tabBarSystemItem && options.tabBarSystemItem !== 'none')
-        ? undefined
-        : (options.title ?? screen.name)
+    options.tabBarLabel ??
+    (options.tabBarRole === 'search' ||
+    (options.tabBarSystemItem && options.tabBarSystemItem !== 'none')
+      ? undefined
+      : (options.title ?? screen.name))
   const itemAppearance = {
     tabBarItemTitleFontFamily: labelStyle?.fontFamily,
     tabBarItemTitleFontSize: labelStyle?.fontSize,
@@ -650,6 +602,7 @@ const UIKitTabItem = memo(function UIKitTabItem({
         tabBarHiddenAnimationEnabled={
           options.tabBarHiddenAnimationEnabled ?? options.tabBarVisibilityAnimationEnabled
         }
+        tabBarHiddenTransition={options.tabBarHiddenTransition}
         hasBottomAccessory={options.tabBarBottomAccessory !== undefined}
         standardAppearance={hasAppearance ? barAppearance : undefined}
         scrollEdgeAppearance={scrollEdgeAppearance}
@@ -666,22 +619,11 @@ const UIKitTabItem = memo(function UIKitTabItem({
         preventNativeSelection={options.tabBarSelectionEnabled === false}
         specialEffects={repeatedTabSelection ? { repeatedTabSelection } : undefined}
         badgeValue={
-          typeof options.tabBarBadge === 'string' ||
-          typeof options.tabBarBadge === 'number'
-            ? String(options.tabBarBadge)
-            : undefined
+          options.tabBarBadge === undefined ? undefined : String(options.tabBarBadge)
         }
-        tabBarItemTestID={
-          typeof options.tabBarButtonTestID === 'string'
-            ? options.tabBarButtonTestID
-            : undefined
-        }
+        tabBarItemTestID={options.tabBarButtonTestID}
         tabBarItemAccessibilityLabel={
-          typeof options.tabBarAccessibilityLabel === 'string'
-            ? options.tabBarAccessibilityLabel
-            : label === '' && typeof options.title === 'string'
-              ? options.title
-              : undefined
+          options.tabBarAccessibilityLabel ?? (label === '' ? options.title : undefined)
         }
       >
         {options.tabBarSelectionEnabled === false ? null : options.lazy !== true ||
@@ -712,6 +654,7 @@ function UIKitTabsHost({
   dismissAdopted,
   tabsLayoutFile,
   onTabPress,
+  tabBar,
 }: ComponentProps<NonNullable<ContextType<typeof TabsHostContext>>>) {
   const host = useRef<PeachInstance>(null)
   useNativeHandle(host, onNativeHandle)
@@ -824,7 +767,14 @@ function UIKitTabsHost({
           onTabPress?.(selectedScreenKey)
         } else if (selectedScreenKey !== focused.key) {
           onTabPress?.(selectedScreenKey)
-          select(selectedScreenKey, true)
+          // uikit already shows a tab whose content is mounted, so its route catches up
+          // in a transition; a lazy tab's first content renders before the frame
+          const options = tabScreens.find(({ key }) => key === selectedScreenKey)?.options
+          const mounted =
+            options?.lazy !== true ||
+            visited.has(selectedScreenKey) ||
+            options.tabBarRole === 'search'
+          select(selectedScreenKey, !mounted)
         }
       }}
       onTabSelectionPrevented={({ nativeEvent }) => {
@@ -864,6 +814,7 @@ function UIKitTabsHost({
           {bottomAccessory(accessoryEnvironment)}
         </NativeSafeAreaProviderHost>
       )}
+      {tabBar !== undefined && <OneTabBar>{tabBar}</OneTabBar>}
     </RNSTabsHostIOS>
   )
 }

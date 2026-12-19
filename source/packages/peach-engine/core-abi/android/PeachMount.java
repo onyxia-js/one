@@ -9,6 +9,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.SurfaceTexture;
 import android.graphics.Typeface;
@@ -27,6 +28,7 @@ import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.TextureView;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
@@ -188,6 +190,33 @@ public final class PeachMount {
                           (float) picture.getIntrinsicHeight() / bitmap.getHeight());
       tilePaint.getShader().setLocalMatrix(tileMatrix);
       canvas.drawRect(0, 0, getWidth(), getHeight(), tilePaint);
+    }
+  }
+
+  PeachImageLoader.Picture svgPicture(int resource) {
+    int[] size = PeachVector.imageSize(core, resource);
+    if (size == null) return null;
+    Bitmap bitmap = Bitmap.createBitmap(Math.max(1, Math.round(size[0] * metrics.density)),
+        Math.max(1, Math.round(size[1] * metrics.density)), Bitmap.Config.ARGB_8888);
+    return PeachVector.rasterImage(core, resource, bitmap)
+        ? new PeachImageLoader.Picture(new BitmapDrawable(root.getResources(), bitmap), null, 0) : null;
+  }
+
+  // a box whose border insets its padding box clips its children there, inside the outline
+  private static final class Box extends FrameLayout {
+    PeachBackground clipsTo;
+
+    Box(Context context) { super(context); }
+
+    @Override protected void dispatchDraw(Canvas canvas) {
+      if (clipsTo == null || clipsTo.contentClip == null) {
+        super.dispatchDraw(canvas);
+        return;
+      }
+      int saved = canvas.save();
+      canvas.clipPath(clipsTo.contentClip);
+      super.dispatchDraw(canvas);
+      canvas.restoreToCount(saved);
     }
   }
 
@@ -608,6 +637,7 @@ public final class PeachMount {
   private final LongSparseArray<Long> contextMenus = new LongSparseArray<>();
   private final LongSparseArray<PeachProgressBar.Props> progressProps = new LongSparseArray<>();
   private final LongSparseArray<PeachDOMDateInput.Props> dateInputProps = new LongSparseArray<>();
+  private final LongSparseArray<PeachDOMRangeInput.Props> rangeInputProps = new LongSparseArray<>();
   private final LongSparseArray<PeachDOMSelect.Props> selectProps = new LongSparseArray<>();
   private final LongSparseArray<JSONObject> switchProps = new LongSparseArray<>();
   private final LongSparseArray<PeachPager.Props> pagerProps = new LongSparseArray<>();
@@ -820,6 +850,7 @@ public final class PeachMount {
       menuTriggers.remove(handle);
       progressProps.remove(handle);
       dateInputProps.remove(handle);
+      rangeInputProps.remove(handle);
       selectProps.remove(handle);
       switchProps.remove(handle);
       tabsProps.remove(handle);
@@ -858,7 +889,7 @@ public final class PeachMount {
     publishedAccessibilityClient = accessibilityClient;
     LongSparseArray<Boolean> handles = new LongSparseArray<>();
     LongSparseArray<?>[] registries = {inputProps, keyboardGestures, refreshProps, menuTriggers,
-        contextMenus, progressProps, dateInputProps, selectProps, switchProps, pagerProps,
+        contextMenus, progressProps, dateInputProps, rangeInputProps, selectProps, switchProps, pagerProps,
         tabsProps, scrollMarkers, reservedRegions, sheetProps, domPresentationProps, swipeRows,
         tooltipText, stacks, toolbarProps, feedback, composeProps, kotlinSourceProps, cameraProps,
         videoProps, mapProps, effects, webViewProps, gpuCanvases, drawings};
@@ -1074,6 +1105,13 @@ public final class PeachMount {
           view.configure(select);
           return new Node(view, null);
         }
+        PeachDOMRangeInput.Props rangeInput = rangeInputProps.get(handle);
+        if (rangeInput != null) {
+          PeachDOMRangeInput view = new PeachDOMRangeInput(context,
+              (event, payload) -> containerEvents.send(handle, event, payload));
+          view.configure(rangeInput);
+          return new Node(view, null);
+        }
         PeachDOMDateInput.Props dateInput = dateInputProps.get(handle);
         if (dateInput != null) {
           PeachDOMDateInput view = new PeachDOMDateInput(context,
@@ -1224,7 +1262,7 @@ public final class PeachMount {
           gesture.apply(area);
           return new Node(area, area);
         }
-        FrameLayout group = new FrameLayout(context);
+        Box group = new Box(context);
         return new Node(group, group);
     }
   }
@@ -1510,6 +1548,16 @@ public final class PeachMount {
       removeViewProperties(dateInputProps, handle);
       if (view instanceof PeachDOMDateInput) ((PeachDOMDateInput) view).close();
     }
+  }
+
+  void configureRangeInput(long handle, byte[] bytes) {
+    PeachContainerRecord record = new PeachContainerRecord(bytes);
+    View view = view(handle);
+    if (record.flag()) {
+      PeachDOMRangeInput.Props props = new PeachDOMRangeInput.Props(record);
+      putViewProperties(rangeInputProps, handle, props);
+      if (view instanceof PeachDOMRangeInput) ((PeachDOMRangeInput) view).configure(props);
+    } else removeViewProperties(rangeInputProps, handle);
   }
 
   void configureSelect(long handle, byte[] bytes) {
@@ -1948,6 +1996,12 @@ public final class PeachMount {
   }
 
   private void detach(Node node) {
+    // a focused field leaving takes its keyboard with it, unless the update focused another field
+    if (node.view.findFocus() instanceof PeachEditText) root.post(() -> {
+      if (root.findFocus() instanceof PeachEditText) return;
+      InputMethodManager ime = root.getContext().getSystemService(InputMethodManager.class);
+      if (ime != null) ime.hideSoftInputFromWindow(root.getWindowToken(), 0);
+    });
     if (node.seek != null) node.seek.stop(false);
     node.pagerParent = null;
     if (node.composeParent != null) {
@@ -2014,6 +2068,8 @@ public final class PeachMount {
     if (!replace && (checkViewTypes || viewTypesChanged)) {
       boolean changedDateInput = (dateInputProps.get(handle) != null)
           != (node != null && node.view instanceof PeachDOMDateInput);
+      boolean changedRangeInput = (rangeInputProps.get(handle) != null)
+          != (node != null && node.view instanceof PeachDOMRangeInput);
       boolean changedSelect = (selectProps.get(handle) != null)
           != (node != null && node.view instanceof PeachDOMSelect);
       boolean newGesture = keyboardGestures.get(handle) != null
@@ -2057,7 +2113,7 @@ public final class PeachMount {
           && !(node.view instanceof GPUCanvasHost);
       boolean changedDrawing = node != null
           && (drawings.get(handle) != null) != (node.view instanceof PeachDrawing);
-      replace = changedDateInput || changedSelect || newGesture || newRefresh || newMenu || newSwipe
+      replace = changedDateInput || changedRangeInput || changedSelect || newGesture || newRefresh || newMenu || newSwipe
           || newProgress || newSwitch || newTabs || newMarker || newSheet || newDOMPresentation || newToolbar || newWebView
           || newCompose || newKotlinSource || newEffect || newPager || newRegions || newCamera || newVideo || newMap
           || newGPUCanvas || changedDrawing;
@@ -2159,6 +2215,10 @@ public final class PeachMount {
         || (backgroundRevision != 0 && (width != node.backgroundWidth || height != node.backgroundHeight))) {
       node.background = styledBackground
           ? PeachBackground.create(core, handle, backgroundRevision != 0, metrics.density, images) : null;
+      // hwui turns a blur effect's radius into the sigma 0.57735 * radius + 0.5
+      float sigma = backgroundRevision != 0 ? (float) PeachBackground.blur(core, handle) * metrics.density : 0;
+      view.setRenderEffect(sigma > 0.5f ? RenderEffect.createBlurEffect((sigma - 0.5f) / 0.57735f,
+          (sigma - 0.5f) / 0.57735f, Shader.TileMode.DECAL) : null);
       node.backgroundRevision = backgroundRevision;
       node.backgroundWidth = width;
       node.backgroundHeight = height;
@@ -2193,9 +2253,19 @@ public final class PeachMount {
     }
     PeachAccessibility.setImportance(view, accessibility);
     if (kind == SCROLL) view.setClipToOutline(clips);
+    // css rounds replaced content with its box, whatever its overflow
+    else if (view instanceof PictureView) view.setClipToOutline(radii != null);
     if (node.children != null) {
-      node.children.setClipChildren(clips);
+      // android clips each child to its own bounds; css clips to the box, which its outline does
+      node.children.setClipChildren(false);
       if (kind != SCROLL) node.children.setClipToOutline(clips);
+      if (node.children instanceof Box) {
+        PeachBackground clipsTo = clips ? node.background : null;
+        if (((Box) node.children).clipsTo != clipsTo) {
+          ((Box) node.children).clipsTo = clipsTo;
+          node.children.invalidate();
+        }
+      }
     }
 
     if (kind == TEXT && view instanceof PeachText.InlineLabel) {
@@ -2229,13 +2299,13 @@ public final class PeachMount {
         label.setTextColor(foreground);
         float fontPixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSize, metrics);
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, (float) Math.ceil(fontPixels));
-        label.setTypeface(Typeface.create(Typeface.DEFAULT, fontWeight, false));
+        label.setTypeface(fieldTypeface(paragraph, fontWeight));
         if (node.paragraph != null) field.applyParagraph(node.paragraph, metrics.density);
         field.applyDOMPadding(core, metrics.density);
       } else if (label instanceof PeachDOMPicker) {
         label.setTextColor(foreground);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize);
-        label.setTypeface(Typeface.create(Typeface.DEFAULT, fontWeight, false));
+        label.setTypeface(fieldTypeface(paragraph, fontWeight));
         ((PeachDOMPicker) label).applyDOMPadding(core, handle, metrics.density);
       } else if (paragraph != null) paragraph.apply(label, metrics.density, true);
     } else if (view instanceof PeachVector) {
@@ -2282,6 +2352,12 @@ public final class PeachMount {
       ((PeachText.ParagraphLabel) node.view).applyFades(fades);
     else if (node.view instanceof PeachText.Label)
       ((PeachText.Label) node.view).applyFades(fades);
+  }
+
+  // a field's text takes its font-family through its paragraph's resolved paint
+  private static Typeface fieldTypeface(PeachText.Paragraph paragraph, int fontWeight) {
+    return paragraph != null && paragraph.singlePaint != null
+        ? paragraph.singlePaint.getTypeface() : Typeface.create(Typeface.DEFAULT, fontWeight, false);
   }
 
   private void updateDrawnSurface(Node node, int width, int height, double contentWidth, double contentHeight) {

@@ -327,7 +327,8 @@ void PeachUpdateRouteWindowTraits(UIViewController* owner, BOOL animated) {
 }
 - (void)viewDidDisappear:(BOOL)animated {
   [super viewDidDisappear:animated];
-  PeachDiscardDetachedRasters(self.viewIfLoaded);
+  // a covered or removed route drops its rasters; the top route of a stack whose tab hides keeps them
+  if (self.navigationController.topViewController != self) PeachDiscardDetachedRasters(self.viewIfLoaded);
   PeachDiagnosticRoute(PeachDiagnosticKind::TransitionOutEnd, _routeName);
   if (self.changed) self.changed(@"transitionEnd", YES);
   // custom delegates can dismiss through uikit without an adaptive presentation callback.
@@ -1640,10 +1641,13 @@ static void applyHeaderAppearance(PeachRouteController* route, UINavigationItem*
   PeachClearTableSelectionsInView(route.viewIfLoaded, transition, animated);
   [self showHeader:route animated:animated];
   if (!transition) return;
+  UIViewController* from = [transition viewControllerForKey:UITransitionContextFromViewControllerKey];
+  id tabs = navigation.tabBarController.delegate;
+  if ([tabs isKindOfClass:PeachTabs.class] && ![navigation.viewControllers containsObject:from])
+    [static_cast<PeachTabs*>(tabs) prepareStack:navigation popping:transition];
   if (!transition.isInteractive) {
     // a tapped back pop is already committed: tell react now so a quick tap onto
     // another row during the pop animation pushes onto the revealed stack.
-    UIViewController* from = [transition viewControllerForKey:UITransitionContextFromViewControllerKey];
     [self reportNativePopTo:route retaining:from.viewIfLoaded];
     return;
   }

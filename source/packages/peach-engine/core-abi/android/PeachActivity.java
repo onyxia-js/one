@@ -16,6 +16,7 @@ import android.content.res.Configuration;
 import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -81,7 +82,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
-import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.window.layout.WindowMetricsCalculator;
 import com.google.android.material.color.DynamicColors;
@@ -100,7 +100,7 @@ import java.util.function.BooleanSupplier;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public class PeachActivity extends FragmentActivity {
+public class PeachActivity extends PeachActivityBase {
   private static final SparseArray<String> COMMAND_KEYS = new SparseArray<>();
   static final int SCROLL_MOVED = 0;
   static final int SCROLL_DRAG_BEGAN = 1;
@@ -597,6 +597,7 @@ public class PeachActivity extends FragmentActivity {
     host = PeachHost.get(this);
     browser = new PeachBrowser(this);
     readNotificationResponse(getIntent());
+    PeachNotifications.restore(this);
     accessibility = getSystemService(AccessibilityManager.class);
     accessibility.addAccessibilityStateChangeListener(accessibilityChanged);
     getContentResolver().registerContentObserver(
@@ -607,6 +608,11 @@ public class PeachActivity extends FragmentActivity {
     getWindow().setSoftInputMode((getWindow().getAttributes().softInputMode
         & ~WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
         | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    // before android 15 a window drawn behind the bars keeps the theme's opaque bar colors
+    if (Build.VERSION.SDK_INT < 35) {
+      getWindow().setStatusBarColor(Color.TRANSPARENT);
+      getWindow().setNavigationBarColor(Color.TRANSPARENT);
+    }
     if (Build.VERSION.SDK_INT >= 30) {
       getWindow().setDecorFitsSystemWindows(false);
     } else {
@@ -972,10 +978,12 @@ public class PeachActivity extends FragmentActivity {
 
   private void loadImage(int resource, String url) {
     imageLoader.load(url, load -> {
-      PeachImageLoader.Picture image = load == null ? null : load.picture;
-      int width = image == null ? 0 : image.width;
-      int height = image == null ? 0 : image.height;
+      PeachImageLoader.Picture decoded = load == null ? null : load.picture;
+      int width = decoded == null ? 0 : decoded.width;
+      int height = decoded == null ? 0 : decoded.height;
       if (!imageReady(resource, width, height, load == null ? null : load.encoded)) return;
+      // the core decodes what android cannot, an svg, and draws it for the views
+      PeachImageLoader.Picture image = decoded != null || load == null ? decoded : mount.svgPicture(resource);
       if (image != null) images.put(resource, image);
       requestFrame();
     });
@@ -1082,6 +1090,7 @@ public class PeachActivity extends FragmentActivity {
   // the attached activity's answer to a PeachHost.serviceSync call
   String serviceSync(String service, String method, String options) {
     switch (service) {
+      case "Appearance": return appearanceSync(method);
       case "Audio": return audio.sync(method, options);
       case "BackgroundTasks": return PeachBackgroundTasks.sync(this, method, options);
       case "Device": return deviceSync(method);
@@ -1095,6 +1104,14 @@ public class PeachActivity extends FragmentActivity {
       case "SecureStore": return secureStore.sync(method, options);
       default: return "{\"error\":\"E_NATIVE_SOURCE: Unknown One Android service " + service + "\"}";
     }
+  }
+
+  // the system keeps the app's own scheme and reconfigures the window, as iOS's override does
+  private String appearanceSync(String setting) {
+    getSystemService(UiModeManager.class).setApplicationNightMode("dark".equals(setting)
+        ? UiModeManager.MODE_NIGHT_YES
+        : "light".equals(setting) ? UiModeManager.MODE_NIGHT_NO : UiModeManager.MODE_NIGHT_AUTO);
+    return "{\"value\":null}";
   }
 
   private String deviceSync(String method) {
@@ -1754,6 +1771,7 @@ public class PeachActivity extends FragmentActivity {
   private void configureInput(long node, String props) { mount.configureInput(node, props); }
 
   private void configureDateInput(long node, byte[] props) { mount.configureDateInput(node, props); }
+  private void configureRangeInput(long node, byte[] props) { mount.configureRangeInput(node, props); }
 
   private void configureSelect(long node, byte[] props) { mount.configureSelect(node, props); }
 

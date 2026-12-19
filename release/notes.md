@@ -1,9 +1,15 @@
 ## What's changed
 
+### Features
+
+- Give useScreen() the screen's own key (onejs/one#1464)
+- Type each navigator's screen options strictly, with CustomScreenOptions for app-read names (onejs/one#1469, onejs/one#1472, onejs/one#1476)
+
 ### Fixes
 
-- Accept Tailwind v4's directives in one check #1415
-- Export the whole router from the Android entry, as every other platform does #1414
-- Declare One's web element maps and digest input without lib.dom #1413
+- Subscribe class components to their declared React context
+- Leave Android native crashes to the system crash reporter, with Bun's report in the log (onejs/one#1483)
+- Paint a scroll box's background, border and shadow on its first frame (onejs/one#1481)
+- Share React Native environment setup with Expo in compatibility mode
 
-**Full changelog**: https://github.com/onejs/one/compare/v3.10.5...v3.10.6
+**Full changelog**: https://github.com/onejs/one/compare/v3.12.0...v3.13.0

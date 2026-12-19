@@ -1,7 +1,7 @@
 import { isValidElement } from 'react'
 import * as Tabs from '../ui/Tabs'
 import { HostInactiveBoundary } from './inactive'
-import { resolveTabIcon, tabBadge, tabIconValue } from './tabOptions'
+import { resolveTabIcon, tabIconValue } from './tabOptions'
 import { withBasePath } from './webBasePath'
 import { useCompactWebWindow } from './windowCompact'
 import type { TabsHostProps } from './Tabs'
@@ -13,6 +13,7 @@ function DefaultWebTabs({
   select,
   targets,
   onTabPress,
+  tabBar,
 }: TabsHostProps) {
   const compact = useCompactWebWindow()
   const sidebar =
@@ -44,7 +45,12 @@ function DefaultWebTabs({
         minWidth: 0,
       }}
     >
-      {visible && (
+      {visible && tabBar !== undefined && (
+        <div style={{ flexShrink: 0, position: 'sticky', insetBlockEnd: 0 }}>
+          {tabBar}
+        </div>
+      )}
+      {visible && tabBar === undefined && (
         <Tabs.List
           style={{
             display: 'flex',
@@ -86,7 +92,7 @@ function DefaultWebTabs({
                     ? icon.source.uri
                     : undefined
                 : undefined
-            const badge = tabBadge(options.tabBarBadge)
+            const badge = options.tabBarBadge
             const href = targets.get(name)
             return (
               <Tabs.Tab

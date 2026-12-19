@@ -85,10 +85,9 @@ export interface NativeAppIdentity {
   // carried only from the completed merger output when the value is literal true.
   androidPhotoLibraryAddOnly?: true
   permissionUsageDescriptions?: Readonly<Record<string, unknown>>
-  // every top-level string the app's Info.plist declares, build settings
-  // resolved, for native code that reads its own plist keys.
-  infoPlistStrings?: Readonly<Record<string, string>>
-  infoPlistBooleans?: Readonly<Record<string, boolean>>
+  // every top-level entry the app's Info.plist declares, its strings' build
+  // settings resolved, for native code that reads its own plist keys.
+  infoPlist?: Readonly<Record<string, InfoPlistValue>>
   googleSignIn?: Readonly<Record<string, unknown>>
   urlQuerySchemes?: readonly unknown[]
   appIntentIdentifiers?: readonly string[]
@@ -101,6 +100,7 @@ export interface NativeAppIdentity {
   keychainAccessGroups?: readonly string[]
   applicationGroups?: readonly string[]
   siriEntitled?: boolean
+  healthKitEntitled?: boolean
   shareIntoAppGroupId?: string
   rtcAppGroupIdentifier?: string
   screenShareExtensionBundleId?: string
@@ -114,8 +114,8 @@ export interface NativeAppIdentity {
   oneUpdates?: NativeOneUpdatesReceipt
 }
 
-/** read explicit signing groups without inventing prefixes or default groups. */
-export function readSigningGroups(
+/** read signing entitlements without inventing prefixes or default groups. */
+export function readSigningEntitlements(
   dictionary: unknown,
   resolve: (value: string) => string | null,
 ) {
@@ -135,19 +135,28 @@ export function readSigningGroups(
   }
   const accessGroups = read('keychain-access-groups')
   const applicationGroups = read('com.apple.security.application-groups')
-  // ios adds an app's application groups after its keychain-access-groups (and
-  // application identifier) to the keychain access groups it may name
-  const keychainAccessGroups = accessGroups && [
-    ...new Set([...accessGroups, ...(applicationGroups ?? [])]),
-  ]
+  // signing adds the application identifier; an entitlements file never names it
+  const identifier = dictionary['application-identifier']
+  if (identifier !== undefined && typeof identifier !== 'string')
+    throw new Error('application-identifier is not a string')
+  // ios lets an app name its keychain-access-groups, then its application
+  // identifier, then its application groups
+  const keychainAccessGroups =
+    accessGroups || identifier !== undefined
+      ? [
+          ...new Set([
+            ...(accessGroups ?? []),
+            ...(identifier ? [identifier] : []),
+            ...(applicationGroups ?? []),
+          ]),
+        ]
+      : undefined
   return {
+    siriEntitled: dictionary['com.apple.developer.siri'] === true,
+    healthKitEntitled: dictionary['com.apple.developer.healthkit'] === true,
     ...(keychainAccessGroups === undefined ? {} : { keychainAccessGroups }),
     ...(applicationGroups === undefined ? {} : { applicationGroups }),
   }
-}
-
-export function readSiriEntitlement(dictionary: unknown): boolean {
-  return isRecord(dictionary) && dictionary['com.apple.developer.siri'] === true
 }
 
 export type NativeAppIdentityFiles = Record<string, string>
@@ -229,17 +238,9 @@ export function isNativeAppIdentity(value: unknown): value is NativeAppIdentity 
     return false
   if (descriptions !== undefined && !isRecord(descriptions)) return false
   if (
-    value.infoPlistStrings !== undefined &&
-    (!isRecord(value.infoPlistStrings) ||
-      !Object.values(value.infoPlistStrings).every((entry) => typeof entry === 'string'))
-  )
-    return false
-  if (
-    value.infoPlistBooleans !== undefined &&
-    (!isRecord(value.infoPlistBooleans) ||
-      !Object.values(value.infoPlistBooleans).every(
-        (entry) => typeof entry === 'boolean',
-      ))
+    value.infoPlist !== undefined &&
+    (!isRecord(value.infoPlist) ||
+      !Object.values(value.infoPlist).every(isInfoPlistValue))
   )
     return false
   if (value.urlQuerySchemes !== undefined && !Array.isArray(value.urlQuerySchemes))
@@ -275,6 +276,11 @@ export function isNativeAppIdentity(value: unknown): value is NativeAppIdentity 
     )
       return false
   }
+  if (
+    value.healthKitEntitled !== undefined &&
+    typeof value.healthKitEntitled !== 'boolean'
+  )
+    return false
   if (value.siriEntitled !== undefined && typeof value.siriEntitled !== 'boolean')
     return false
   if (
@@ -417,12 +423,9 @@ export function readNativeAppIdentity(value: unknown): NativeAppIdentity | null 
       : {
           permissionUsageDescriptions: { ...value.permissionUsageDescriptions },
         }),
-    ...(value.infoPlistStrings === undefined
+    ...(value.infoPlist === undefined
       ? {}
-      : { infoPlistStrings: { ...value.infoPlistStrings } }),
-    ...(value.infoPlistBooleans === undefined
-      ? {}
-      : { infoPlistBooleans: { ...value.infoPlistBooleans } }),
+      : { infoPlist: structuredClone(value.infoPlist) }),
     ...(value.appIntentIdentifiers === undefined
       ? {}
       : { appIntentIdentifiers: [...value.appIntentIdentifiers] }),
@@ -453,6 +456,9 @@ export function readNativeAppIdentity(value: unknown): NativeAppIdentity | null 
     ...(value.applicationGroups === undefined
       ? {}
       : { applicationGroups: [...value.applicationGroups] }),
+    ...(value.healthKitEntitled === undefined
+      ? {}
+      : { healthKitEntitled: value.healthKitEntitled }),
     ...(value.siriEntitled === undefined ? {} : { siriEntitled: value.siriEntitled }),
     ...(value.shareIntoAppGroupId === undefined
       ? {}
@@ -547,8 +553,6 @@ export function readNativeAppIdentityFromInfoPlistDictionary(
   const applicationName = applicationDisplayName ?? bundleName ?? null
 
   const permissionUsageDescriptions: Record<string, unknown> = {}
-  const infoPlistStrings: Record<string, string> = {}
-  const infoPlistBooleans: Record<string, boolean> = {}
   for (const [key, value] of Object.entries(dictionary)) {
     if (
       /^NS.*UsageDescription$/.test(key) ||
@@ -556,10 +560,11 @@ export function readNativeAppIdentityFromInfoPlistDictionary(
     ) {
       permissionUsageDescriptions[key] = value
     }
-    if (typeof value === 'string') infoPlistStrings[key] = value
-    else if (typeof value === 'boolean') infoPlistBooleans[key] = value
   }
+  const infoPlist = readInfoPlistValues(dictionary, (value) => value)
 
+  const icons = dictionary.CFBundleIcons
+  const alternates = isRecord(icons) ? icons.CFBundleAlternateIcons : undefined
   const stringArray = (value: unknown): string[] =>
     Array.isArray(value) &&
     value.every((entry): entry is string => typeof entry === 'string')
@@ -593,8 +598,8 @@ export function readNativeAppIdentityFromInfoPlistDictionary(
     bundleIdentifier,
     platform: 'ios',
     permissionUsageDescriptions,
-    infoPlistStrings,
-    infoPlistBooleans,
+    infoPlist,
+    ...(isRecord(alternates) ? { alternateIconNames: Object.keys(alternates) } : {}),
     urlQuerySchemes: Array.isArray(dictionary.LSApplicationQueriesSchemes)
       ? dictionary.LSApplicationQueriesSchemes
       : [],
@@ -697,6 +702,11 @@ export function insertNativeAppIdentityFooter(
 
 // ── native project extraction ────────────────────────────────────────────────
 
+// an app without icons leaves the key out, as a stored identity does.
+export function bundleIconsEntry(bundleIcons: Record<string, unknown> | undefined) {
+  return bundleIcons === undefined ? {} : { bundleIcons }
+}
+
 // Info.plist and bundled service plists are native configuration, independent of Firebase initialization.
 export function readGoogleSignInConfiguration(
   plist: Record<string, unknown>,
@@ -720,11 +730,16 @@ export function readGoogleSignInConfiguration(
     for (const scheme of entry.CFBundleURLSchemes)
       if (typeof scheme === 'string') urlSchemes.push(scheme)
   }
-  return {
+  const optional = {
     clientId: plist.GIDClientID,
     serverClientId: plist.GIDServerClientID,
     hostedDomain: plist.GIDHostedDomain,
     openIDRealm: plist.GIDOpenIDRealm,
+  }
+  return {
+    ...Object.fromEntries(
+      Object.entries(optional).filter(([, value]) => value !== undefined),
+    ),
     urlSchemes,
     clientIds,
   }
@@ -752,6 +767,51 @@ function resolvePlistStrings(
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [key, resolve(item)]),
   )
+}
+
+export type InfoPlistValue =
+  | string
+  | number
+  | boolean
+  | readonly InfoPlistValue[]
+  | { readonly [key: string]: InfoPlistValue }
+
+function isInfoPlistValue(value: unknown): value is InfoPlistValue {
+  if (typeof value === 'string' || typeof value === 'boolean') return true
+  if (typeof value === 'number') return Number.isFinite(value)
+  if (Array.isArray(value)) return value.every(isInfoPlistValue)
+  return isRecord(value) && Object.values(value).every(isInfoPlistValue)
+}
+
+// an Info.plist's entries as Bundle.main.infoDictionary holds them. a string
+// whose build settings do not resolve, and dates and data, which the identity
+// cannot carry, stay absent.
+export function readInfoPlistValues(
+  dictionary: Record<string, unknown>,
+  resolve: (value: string) => string | null,
+): Record<string, InfoPlistValue> {
+  const read = (value: unknown): InfoPlistValue | undefined => {
+    if (typeof value === 'string') return resolve(value) ?? undefined
+    if (typeof value === 'boolean') return value
+    if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
+    if (Array.isArray(value))
+      return value.flatMap((entry) => {
+        const item = read(entry)
+        return item === undefined ? [] : [item]
+      })
+    if (!isRecord(value) || value instanceof Date || ArrayBuffer.isView(value))
+      return undefined
+    return entries(value)
+  }
+  const entries = (value: Record<string, unknown>) => {
+    const result: Record<string, InfoPlistValue> = {}
+    for (const [key, entry] of Object.entries(value)) {
+      const item = read(entry)
+      if (item !== undefined) result[key] = item
+    }
+    return result
+  }
+  return entries(dictionary)
 }
 
 // Xcode build settings support `$(VAR)` references, so a plist value can only
@@ -1078,8 +1138,10 @@ function nativeAppIdentityFromIos(
   // with the build-side parser; the browser transport has no XML dependency.
   const dictionary = parseInfoPlist(plist)
   if (!isRecord(dictionary)) throw new Error('native app Info.plist is not a dictionary')
-  let signingGroups: ReturnType<typeof readSigningGroups> = {}
-  let siriEntitled = false
+  let signing: ReturnType<typeof readSigningEntitlements> = {
+    siriEntitled: false,
+    healthKitEntitled: false,
+  }
   if (settings.CODE_SIGNING_ALLOWED !== 'NO' && settings.CODE_SIGN_ENTITLEMENTS) {
     const entitlementPath = resolveBuildSetting(settings.CODE_SIGN_ENTITLEMENTS, settings)
     if (!entitlementPath)
@@ -1088,8 +1150,7 @@ function nativeAppIdentityFromIos(
     if (source === undefined)
       throw new Error(`missing selected entitlement input ${entitlementPath}`)
     const entitlements = parseInfoPlist(source)
-    siriEntitled = readSiriEntitlement(entitlements)
-    signingGroups = readSigningGroups(entitlements, (value) =>
+    signing = readSigningEntitlements(entitlements, (value) =>
       resolveBuildSetting(value, settings),
     )
   }
@@ -1228,14 +1289,9 @@ function nativeAppIdentityFromIos(
     permissionUsageDescriptions[key] = resolved
   }
 
-  const infoPlistStrings: Record<string, string> = {}
-  const infoPlistBooleans: Record<string, boolean> = {}
-  for (const [key, value] of Object.entries(dictionary)) {
-    if (typeof value === 'boolean') infoPlistBooleans[key] = value
-    if (typeof value !== 'string') continue
-    const resolved = resolveBuildSetting(value, settings)
-    if (resolved !== null) infoPlistStrings[key] = resolved
-  }
+  const infoPlist = readInfoPlistValues(dictionary, (value) =>
+    resolveBuildSetting(value, settings),
+  )
 
   // Xcode's generated Info.plist uses these build settings only when enabled.
   // source: developer.apple.com/documentation/xcode/build-settings-reference.
@@ -1341,11 +1397,14 @@ function nativeAppIdentityFromIos(
       ? {}
       : { defaultScreenOrientationMask }),
     alternateIconNames: [...alternateIconNames],
-    bundleIcons: resolveNativeBundleIcons(icons, catalogAlternateNames, (value) => {
-      const resolved = resolveBuildSetting(value, settings)
-      if (resolved === null) throw new Error('native bundle icon reference is unresolved')
-      return resolved
-    }),
+    ...bundleIconsEntry(
+      resolveNativeBundleIcons(icons, catalogAlternateNames, (value) => {
+        const resolved = resolveBuildSetting(value, settings)
+        if (resolved === null)
+          throw new Error('native bundle icon reference is unresolved')
+        return resolved
+      }),
+    ),
     ...(resourceUri
       ? {
           appIconArtwork: resolveNativeAppIconArtwork(
@@ -1365,11 +1424,9 @@ function nativeAppIdentityFromIos(
         }
       : {}),
     permissionUsageDescriptions,
-    infoPlistStrings,
-    infoPlistBooleans,
+    infoPlist,
     urlQuerySchemes,
-    ...signingGroups,
-    siriEntitled,
+    ...signing,
     ...(shareIntoAppGroupId === undefined ? {} : { shareIntoAppGroupId }),
     ...(rtcAppGroupIdentifier === undefined ? {} : { rtcAppGroupIdentifier }),
     ...(screenShareExtensionBundleId === undefined

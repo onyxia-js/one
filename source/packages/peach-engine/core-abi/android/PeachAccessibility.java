@@ -24,6 +24,10 @@ final class PeachAccessibility extends View.AccessibilityDelegate {
       LIVE_POLITE = 1048576, LIVE_ASSERTIVE = 2097152;
   private static final int ACTION_START = 5;
   private static final int ACTION_ACTIVATE = -1, ACTION_INCREMENT = -4, ACTION_DECREMENT = -5;
+  // a page along the scroller's axis, which the core takes itself
+  private static final int ACTION_PAGE_FORWARD = -6, ACTION_PAGE_BACKWARD = -7;
+  // a css scroller's room: forward, backward, a scroller at all
+  private static final int SCROLL_FORWARD = 1, SCROLL_BACKWARD = 2, SCROLLER = 4;
   static final int ACTION_UNHANDLED = Integer.MIN_VALUE;
 
   static final class Description {
@@ -32,13 +36,18 @@ final class PeachAccessibility extends View.AccessibilityDelegate {
     final byte[][] fields;
     final float[] range;
     final long[] labels;
+    // aria-rowcount and aria-colcount (-1 unknown), aria-rowindex and aria-colindex (0 none)
+    final int[] grid;
+    final int scroll;
 
-    Description(int flags, int role, byte[][] fields, float[] range, long[] labels) {
+    Description(int flags, int role, byte[][] fields, float[] range, long[] labels, int[] grid, int scroll) {
+      this.scroll = scroll;
       this.flags = flags;
       this.role = role;
       this.fields = fields;
       this.range = range;
       this.labels = labels;
+      this.grid = grid;
     }
 
     String field(int index) {
@@ -103,6 +112,12 @@ final class PeachAccessibility extends View.AccessibilityDelegate {
       info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
           AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT, range[0], range[1], range[2]));
     }
+    int[] grid = description.grid;
+    if (grid[0] != 0 || grid[1] != 0)
+      info.setCollectionInfo(AccessibilityNodeInfo.CollectionInfo.obtain(grid[0], grid[1], false));
+    if (grid[2] != 0 || grid[3] != 0)
+      info.setCollectionItemInfo(AccessibilityNodeInfo.CollectionItemInfo.obtain(
+          Math.max(grid[2] - 1, 0), 1, Math.max(grid[3] - 1, 0), 1, false));
     if (Build.VERSION.SDK_INT >= 36 && (flags & (EXPANDED | COLLAPSED)) != 0)
       info.setExpandedState((flags & EXPANDED) != 0 ? AccessibilityNodeInfo.EXPANDED_STATE_FULL
           : AccessibilityNodeInfo.EXPANDED_STATE_COLLAPSED);
@@ -142,6 +157,11 @@ final class PeachAccessibility extends View.AccessibilityDelegate {
       info.addAction(AccessibilityAction.ACTION_SCROLL_FORWARD);
       info.addAction(AccessibilityAction.ACTION_SCROLL_BACKWARD);
     }
+    if ((description.scroll & SCROLLER) != 0) {
+      info.setScrollable(true);
+      if ((description.scroll & SCROLL_FORWARD) != 0) info.addAction(AccessibilityAction.ACTION_SCROLL_FORWARD);
+      if ((description.scroll & SCROLL_BACKWARD) != 0) info.addAction(AccessibilityAction.ACTION_SCROLL_BACKWARD);
+    }
     for (int index = ACTION_START; index < description.fields.length; index += 2) {
       String name = description.field(index);
       String actionLabel = description.field(index + 1);
@@ -170,6 +190,10 @@ final class PeachAccessibility extends View.AccessibilityDelegate {
     if ((description.flags & ADJUST) != 0) {
       if (action == AccessibilityAction.ACTION_SCROLL_FORWARD.getId()) return ACTION_INCREMENT;
       if (action == AccessibilityAction.ACTION_SCROLL_BACKWARD.getId()) return ACTION_DECREMENT;
+    }
+    if ((description.scroll & SCROLLER) != 0) {
+      if (action == AccessibilityAction.ACTION_SCROLL_FORWARD.getId()) return ACTION_PAGE_FORWARD;
+      if (action == AccessibilityAction.ACTION_SCROLL_BACKWARD.getId()) return ACTION_PAGE_BACKWARD;
     }
     return ACTION_UNHANDLED;
   }

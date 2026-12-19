@@ -9,6 +9,7 @@ test('each owner document queries only its own root', () => {
     (update) => update(),
     () => {},
     {} as never,
+    () => ({}),
     (selector) => selector === '[role="status"]' ? [node as never] : [],
   ).document
   const left = make(first)

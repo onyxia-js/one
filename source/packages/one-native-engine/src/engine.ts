@@ -436,6 +436,13 @@ async function createNativeEngine(
       '.cjs',
       '.json',
     ],
+    extensionAlias: web
+      ? undefined
+      : {
+          '.js': ['.js', '.ts', '.tsx'],
+          '.mjs': ['.mjs', '.mts'],
+          '.cjs': ['.cjs', '.cts'],
+        },
     mainFields: reactNative
       ? ['react-native', 'browser', 'main', 'module']
       : ['browser', 'module', 'main'],
@@ -793,6 +800,7 @@ async function createNativeEngine(
           ? [
               './*',
               '../*',
+              // `/*` reaches posix roots only, so windows absolute imports are named whole below
               '/*',
               'react-refresh/runtime',
               // bun can add createElement and jsx-runtime imports after scanning.
@@ -804,8 +812,7 @@ async function createNativeEngine(
                   (scanned?.imports ?? []).flatMap(({ path }) =>
                     nodeBuiltins.has(path) ||
                     path.startsWith('node:') ||
-                    path.startsWith('.') ||
-                    isAbsolute(path)
+                    path.startsWith('.')
                       ? []
                       : [path],
                   ),

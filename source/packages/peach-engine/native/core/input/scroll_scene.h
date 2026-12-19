@@ -1,5 +1,6 @@
 #pragma once
 #include "../peach_core_scroll.h"
+#include "../../layout/swift_layout.h"
 #include "scroll_physics.h"
 #include "scroll_sticky.h"
 #include <array>
@@ -13,6 +14,7 @@
 namespace peach::scroll {
 constexpr uint32_t kScrollOffsetDispositionMask = 3;
 constexpr uint32_t kScrollFlashRevisionMask = 0xffff0000u;
+constexpr uint32_t kScrollReservedTitle = 1u << 15;
 constexpr uint32_t kScrollIndicatorMask =
     PEACH_SCROLL_NO_HORIZONTAL_INDICATOR | PEACH_SCROLL_NO_VERTICAL_INDICATOR;
 enum KeyboardDismissMode : uint32_t {
@@ -70,7 +72,7 @@ ControllerState* const* controllerStateAddresses(size_t capacity);
 void configureController(int slot, const double* values, size_t count);
 void setNavigationInsets(peach_node node, double top, double bottom, bool reservedTitle = false);
 void setControllerBottomInset(peach_node node, double bottom);
-bool stageSwiftLayoutInsets(int slot, double top, double bottom);
+bool stageSwiftLayoutInsets(int slot, peach_swift::Insets insets);
 bool swiftLayoutInsetsChanged(const SceneController& controller);
 enum class ScrollCommandSource { scene, uikitOffset, uikitShift, endSeek };
 bool runControllerCommand(int slot, const peach_scroll_command& command,
@@ -98,6 +100,7 @@ struct PointerGroup {
 };
 enum class WorkerPointerScroll { down, move, up, cancel };
 bool deferPointerScrollDelivery(bool defer);
+bool nativeWheelPhase(int slot, bool ended);
 struct ScrollPanTransfer {
   double adjusted_delta = NAN, sheet_scale = NAN, origin_time = NAN;
   std::optional<VelocitySample> previous;
@@ -106,6 +109,8 @@ bool workerPointerScroll(peach_node node, WorkerPointerScroll phase, double poin
                          double time, double x = 0, double y = 0, const PointerGroup* group = nullptr,
                          bool notify = false, bool handoff = false, double coefficient = 0.55,
                          const ScrollPanTransfer& transfer = {}, double animationEpoch = NAN);
+bool relayMountedScroll(peach_node node, WorkerPointerScroll phase, double pointer, double time,
+                        double x, double y, bool handoff, const ScrollPanTransfer& transfer, double epoch);
 bool uikitPanTracks(peach_node node, int pointer);
 std::vector<double> pointerWheelTarget(peach_node node);
 std::array<double, 2> pointerWheelShift(peach_node node);

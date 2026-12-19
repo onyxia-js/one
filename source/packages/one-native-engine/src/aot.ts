@@ -7,6 +7,7 @@ import {
   type ModuleResolveOptions,
 } from '@one/bundler/module-resolver'
 import {
+  oxcErrorText,
   parseSync,
   Visitor,
   type ExportNamedDeclaration,
@@ -38,7 +39,7 @@ const nativeAotPrelude = [
 
 const typeEdge = '\0type:'
 const esmKeywordValues = new Set(['null', 'true', 'false', 'undefined', 'void'])
-const emittedModulesVersion = 1
+const emittedModulesVersion = 2
 
 type EmittedModule = {
   key: string
@@ -505,9 +506,7 @@ export async function writeNativeAotGraph(
     }
     const parsed = parseSync(file, rawContents, parseOptions(module))
     if (parsed.errors.length)
-      throw new Error(
-        `${module.id}: ${parsed.errors.map(({ message }) => message).join('\n')}`,
-      )
+      throw new Error(`${module.id}:${oxcErrorText(rawContents, parsed.errors)}`)
     const code = new SourceEdits(rawContents)
     for (const reference of rawContents.matchAll(
       /^\/\/\/\s*<reference\s+path=["']([^"']+)["']/gm,
@@ -713,6 +712,11 @@ export async function writeNativeAotGraph(
       } else {
         code.prepend(`/** @jsxImportSource ./${jsx} */\n`)
       }
+    }
+    if (file.endsWith('.d.ts')) {
+      await writeSource(file, code.toString())
+      emitted[file] = { key, map: '', files: written, jsx: jsxTargets }
+      continue
     }
     const sourceMap = code.generateMap({
       source: module.sourcePath ?? module.id,

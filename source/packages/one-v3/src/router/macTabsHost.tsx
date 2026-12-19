@@ -17,7 +17,7 @@ import {
 import { useSystemScheme } from '../platform/desktopServices'
 import { VirtualList } from '../ui/VirtualList.native'
 import { AppKitNavigatorScreens } from './macStackHost'
-import { resolveTabIcon, tabBadge, tabIconValue } from './tabOptions'
+import { resolveTabIcon, tabIconValue } from './tabOptions'
 import type { TabsHostProps } from './Tabs'
 import type { PeachInstance } from '@one/runtime/web/react-client'
 
@@ -126,6 +126,7 @@ export function AppKitTabsHost({
   focused,
   select,
   onTabPress,
+  tabBar,
 }: TabsHostProps) {
   const controller = useRef<{ send(spec: ContainerRecord): void }>(null)
   const iconViews = useRef(new Map<string, PeachInstance>())
@@ -137,7 +138,8 @@ export function AppKitTabsHost({
   const sidebar =
     options.tabBarControllerMode === 'tabSidebar' &&
     options.tabBarSidebarPreferredPlacement !== 'tabBar'
-  const visible = !options.tabBarHidden && options.tabBarStyle?.display !== 'none'
+  const barVisible = !options.tabBarHidden && options.tabBarStyle?.display !== 'none'
+  const visible = barVisible && tabBar === undefined
   const items = screens.flatMap((screen) => {
     if (screen.options.href === null) return []
     const active = screen === focused
@@ -153,7 +155,7 @@ export function AppKitTabsHost({
         label: screen.options.title ?? screen.name,
         image: icon?.type === 'sfSymbol' ? icon.name : undefined,
         element: isValidElement(value) ? value : undefined,
-        badge: tabBadge(screen.options.tabBarBadge),
+        badge: screen.options.tabBarBadge,
         selects: screen.options.tabBarSelectionEnabled !== false,
       },
     ]
@@ -236,7 +238,7 @@ export function AppKitTabsHost({
       />
     </MacTabsSplitContext>
   )
-  return (
+  const container = (
     <NativeContainer
       controller={controller}
       kind="macTabs"
@@ -343,5 +345,13 @@ export function AppKitTabsHost({
         </NativeView>
       )}
     </NativeContainer>
+  )
+  return tabBar === undefined ? (
+    container
+  ) : (
+    <NativeView style={{ flex: 1 }}>
+      {container}
+      {barVisible && tabBar}
+    </NativeView>
   )
 }
